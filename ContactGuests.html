@@ -102,6 +102,7 @@
     <h1 data-i18n="appTitle"></h1>
     <a class="btn link" href="https://rtlapps.nahdi.sa/Adherence/Home" target="_blank" rel="noopener" data-i18n="openEsab"></a>
     <a class="btn link" href="https://rtlapps.nahdi.sa/WebOTS/" target="_blank" rel="noopener" data-i18n="openOrders"></a>
+    <a class="btn link" href="https://rtlapps.nahdi.sa/erxhub_new/" target="_blank" rel="noopener" data-i18n="openErx"></a>
     <button class="btn" id="btnClear" data-i18n="clearCards"></button>
     <input type="file" id="fileImport" accept=".json,application/json" hidden>
     <button class="icon-btn" id="btnSettings" data-i18n-title="settings" style="position:relative">
@@ -116,6 +117,7 @@
       <button class="btn primary big" id="btnCreate" data-i18n="createSettings"></button>
       <button class="btn big" id="btnImport2" data-i18n="importSettings"></button>
     </div>
+    <p class="help" data-i18n="importHint" style="margin-top:10px"></p>
   </div>
 
   <div class="cards" id="cards"></div>
@@ -146,7 +148,7 @@
   <div class="dlg-body">
     <div class="row-flex" style="margin-bottom:6px">
       <button class="btn" id="btnPhoneEdit" data-i18n="phoneEdit"></button>
-      <button class="btn" id="btnImport" data-i18n="importSettings"></button>
+      <button class="btn" id="btnImport" data-i18n="importSettings" data-i18n-title="importHint"></button>
       <button class="btn" id="btnResetDefault" data-i18n="resetDefault"></button>
       <button class="btn" id="btnExport"><span data-i18n="exportSettings"></span><span class="unsaved" id="unsavedMark" hidden></span></button>
     </div>
@@ -219,7 +221,8 @@ const I18N = {
     qrWelcome: 'Welcome QR', qrMessage: 'Message QR', removeCard: 'Remove this card',
     chooseType: 'Choose a message type first.', noPhone: 'No phone number found. Open the order or the guest page, press Ctrl+A then Ctrl+C, and paste again.',
     unknownPaste: 'This is not an order or a guest page. Open it, press Ctrl+A then Ctrl+C, and paste again.',
-    noItems: 'No items', openEsab: 'ESAB ↗', openOrders: 'Online Orders ↗', insuranceOption: 'Insurance',
+    noItems: 'No items', openEsab: 'ESAB ↗', openOrders: 'Online Orders ↗', openErx: 'ERX ↗',
+    importHint: 'Import the file whose name starts with "pharmacy messages" (.json)', insuranceOption: 'Insurance',
     lastBuy: 'Last purchase {d}', daysAgo: '{n} days ago', dayAgo1: '1 day ago', today: 'today',
     welcomeSection: 'Welcome message', esabSection: 'E-Sab message', arabic: 'Arabic', english: 'English',
     typesSection: 'Message types', typeTitlePh: 'Title (shown on the cards)',
@@ -319,10 +322,30 @@ function valueAfter(lines, label) {
   for (let j = i + 1; j < lines.length; j++) if (lines[j]) return lines[j];
   return '';
 }
+// ERX is checked first: its page also has "Guest Name". ESAB is recognised by "Loyalty Class", found only there.
 function parseAny(text) {
-  if (/Medication History|Guest Name/.test(text)) return parseGuest(text);
+  if (/online\s*Number\s*:\s*ERX\d+/i.test(text)) return parseErx(text);
+  if (/Loyalty Class|Medication History/.test(text)) return parseGuest(text);
   if (/WEBSTORE-\d+/.test(text)) return parseOrder(text);
   return null;
+}
+
+// ERX Hub order (both page layouts). Same messages as an online order; the order number is the ERX online number.
+// Items come from the Required Items table only; Shipping Fee is not a medicine and is skipped.
+function parseErx(text) {
+  const lines = lineList(text);
+  const m = /online\s*Number\s*:\s*(ERX\d+)/i.exec(text);
+  const from = lines.findIndex(l => l.startsWith('Required Items'));
+  const items = [], seen = new Set();
+  if (from >= 0) for (let i = from + 1; i < lines.length; i++) {
+    if (/^(Dispensing Scanning Items|selected Items|Order Logs)/i.test(lines[i])) break;
+    const r = /^\d{6,12}\t+([^\t]+)/.exec(lines[i]);
+    const name = r && r[1].trim();
+    if (!name || /shipping fee/i.test(name) || seen.has(name)) continue;
+    seen.add(name);
+    items.push({ ar: name, en: name });
+  }
+  return { kind: 'order', order: m ? m[1] : '', name: valueAfter(lines, 'Guest Name'), phone: normalisePhone(valueAfter(lines, 'Guest Mobile')), items };
 }
 
 // WebOTS order details window: Order Number … Guest … Mobile … Item Description (Arabic, then English)
