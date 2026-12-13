@@ -50,6 +50,9 @@
   .paste { width: 120px; height: 46px; resize: none; border: 1px dashed #9aa3b5; border-radius: 8px; padding: 4px 6px; font-size: 11px; color: var(--muted); background: rgba(255,255,255,.7); overflow: hidden; }
   .field { border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; background: #fff; }
   .field.name { width: 160px; }
+  .name-row { display: flex; gap: 4px; align-items: center; }
+  .icon-btn.sm { width: 28px; height: 28px; flex: 0 0 auto; }
+  .icon-btn.sm svg { width: 14px; height: 14px; }
   .field.item { width: 220px; }
   select.field { max-width: 200px; }
   .order-no { font-family: ui-monospace, Consolas, monospace; font-size: 12px; color: var(--muted); }
@@ -152,6 +155,7 @@
       <button class="btn" id="btnResetDefault" data-i18n="resetDefault"></button>
       <button class="btn" id="btnExport"><span data-i18n="exportSettings"></span><span class="unsaved" id="unsavedMark" hidden></span></button>
     </div>
+    <p class="help" data-i18n="importHint" style="margin:0 0 6px"></p>
     <div class="sf" id="settingsForm"></div>
     <div class="row-flex" style="margin-top:10px">
       <button class="btn primary" id="btnSaveSettings" data-i18n="save"></button>
@@ -223,6 +227,7 @@ const I18N = {
     unknownPaste: 'This is not an order or a guest page. Open it, press Ctrl+A then Ctrl+C, and paste again.',
     noItems: 'No items', openEsab: 'ESAB ↗', openOrders: 'Online Orders ↗', openErx: 'ERX ↗',
     importHint: 'Import the file whose name starts with "pharmacy messages" (.json)', insuranceOption: 'Insurance',
+    showFullName: 'Show the full name', showFirstName: 'Show the first name only',
     lastBuy: 'Last purchase {d}', daysAgo: '{n} days ago', dayAgo1: '1 day ago', today: 'today',
     welcomeSection: 'Welcome message', esabSection: 'E-Sab message', arabic: 'Arabic', english: 'English',
     typesSection: 'Message types', typeTitlePh: 'Title (shown on the cards)',
@@ -406,12 +411,47 @@ function shortName(s) {
   return out;
 }
 
+/* ===================== Guest names ===================== */
+// Messages use the first name only. Titles are dropped, and compound first names stay whole:
+// "عبد الرحمن", "أبو بكر", "Abdul Rahman", "Abd El Rahman", "صلاح الدين", "Saif Eldin".
+// Already-joined names ("عبدالرحمن", "Abdulrahman") are one word. Spelling and letter case are kept as written.
+const NAME_TITLES = ['د', 'دكتور', 'دكتورة', 'دكتوره', 'أ', 'أستاذ', 'أستاذة', 'dr', 'mr', 'mrs', 'ms', 'miss'];
+const NAME_PREFIXES = ['عبد', 'أبو', 'abd', 'abdel', 'abdul', 'abdal', 'abu', 'abo'];   // joined with the next word
+const NAME_ARTICLES = ['el', 'al'];                                                  // "Abd El Rahman": three words
+const NAME_SUFFIXES = ['الدين', 'الله', 'eldin', 'el-din', 'aldin', 'al-din', 'eddin', 'uddin', 'allah']; // joined with the word before
+// Compared without hamza forms and letter case: "ابو" = "أبو", "ABU" = "Abu"
+const nameKey = w => String(w).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/[./]+$/, '');
+const keySet = list => new Set(list.map(nameKey));
+const TITLE_SET = keySet(NAME_TITLES), PREFIX_SET = keySet(NAME_PREFIXES),
+  ARTICLE_SET = keySet(NAME_ARTICLES), SUFFIX_SET = keySet(NAME_SUFFIXES);
+
+// Full name without leading titles ("د. محمد سالم" → "محمد سالم")
+function cleanName(s) {
+  const words = String(s || '').trim().split(/\s+/).filter(Boolean);
+  let i = 0;
+  while (i < words.length - 1 && TITLE_SET.has(nameKey(words[i]))) i++;
+  return words.slice(i).join(' ');
+}
+function firstName(s) {
+  const words = cleanName(s).split(' ').filter(Boolean);
+  if (!words.length) return '';
+  let n = 1;
+  if (PREFIX_SET.has(nameKey(words[0])) && words.length > 1) {
+    n = ARTICLE_SET.has(nameKey(words[1])) && words.length > 2 ? 3 : 2;
+  }
+  if (n < words.length && SUFFIX_SET.has(nameKey(words[n]))) n++;
+  return words.slice(0, n).join(' ');
+}
+// The button next to the name: shown only when the full name is longer than the first name
+const canToggleName = c => !!c.fullName && c.fullName !== firstName(c.fullName);
+const nameToggleTitle = c => t(c.name === c.fullName ? 'showFirstName' : 'showFullName');
+
 /* ===================== Cards ===================== */
-// card = { id, kind ('order' | 'guest'), raw, order, name, phone, items, itemIdx, lang,
+// card = { id, kind ('order' | 'guest'), raw, order, name (first name, editable), fullName, phone, items, itemIdx, lang,
 //          mode ('ins' | 'short' | 'long'), itemText, typeId, qrW, qrM, error }
 // Order: items = all items, one chosen in the list. Guest: items = the latest medicine only.
 let cards = loadCards();
-function emptyCard() { return { id: newId(), kind: '', raw: '', order: '', name: '', phone: '', items: [], itemIdx: 0, lang: 'ar', mode: 'short', itemText: '', typeId: '', qrW: false, qrM: false, error: '' }; }
+function emptyCard() { return { id: newId(), kind: '', raw: '', order: '', name: '', fullName: '', phone: '', items: [], itemIdx: 0, lang: 'ar', mode: 'short', itemText: '', typeId: '', qrW: false, qrM: false, error: '' }; }
 function loadCards() {
   try { const c = JSON.parse(sessionStorage.getItem(CARDS_KEY)); if (Array.isArray(c) && c.length) return c; } catch (e) {}
   return [emptyCard()];
@@ -469,7 +509,12 @@ function cardHTML(c) {
       <div class="main">
         ${has ? `
           <div>
-            <input class="field name" data-field="name" value="${esc(c.name)}" placeholder="${esc(t('namePh'))}" dir="auto">
+            <div class="name-row">
+              <input class="field name" data-field="name" value="${esc(c.name)}" placeholder="${esc(t('namePh'))}" dir="auto">
+              ${canToggleName(c) ? `<button class="icon-btn sm" data-act="fullname" title="${esc(nameToggleTitle(c))}" aria-label="${esc(nameToggleTitle(c))}">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="4"/><path d="M2 21v-1a6 6 0 0 1 6-6h2a6 6 0 0 1 6 6v1"/><path d="M19 8v6M16 11h6"/></svg>
+              </button>` : ''}
+            </div>
             ${c.kind === 'order' && c.order ? `<div class="order-no">${esc(c.order)}</div>` : ''}
             ${lastBuyHTML(c)}
           </div>
@@ -511,7 +556,8 @@ function onPaste(c, text) {
   // A guest whose latest medicine was paid by insurance starts with the word "insurance"; cash starts with the short name
   const mode = o.kind === 'guest' && o.items[0] && o.items[0].ins ? 'ins' : 'short';
   if (o.kind !== c.kind) c.typeId = '';
-  Object.assign(c, { kind: o.kind, order: o.order, name: o.name, phone: o.phone, items: o.items, itemIdx: 0, mode });
+  const fullName = cleanName(o.name);
+  Object.assign(c, { kind: o.kind, order: o.order, name: firstName(fullName), fullName, phone: o.phone, items: o.items, itemIdx: 0, mode });
   c.error = o.phone ? '' : t('noPhone');
   updateItemText(c);
   rerenderCard(c);
@@ -853,7 +899,11 @@ function bind() {
     const el = e.target, c = cardById(el.closest('[data-card]').dataset.card);
     if (!c) return;
     if (el.dataset.act === 'paste') onPaste(c, el.value);
-    else if (el.dataset.field) { c[el.dataset.field] = el.value; saveCards(); }
+    else if (el.dataset.field) {
+      c[el.dataset.field] = el.value; saveCards();
+      const tb = el.dataset.field === 'name' && el.parentElement.querySelector('[data-act="fullname"]');
+      if (tb) tb.title = tb.ariaLabel = nameToggleTitle(c);
+    }
   });
   box.addEventListener('change', e => {
     const el = e.target;
@@ -871,6 +921,7 @@ function bind() {
       case 'type': c.typeId = c.typeId === v ? '' : v; rerenderCard(c); break;
       case 'lang': c.lang = v; updateItemText(c); rerenderCard(c); break;
       case 'mode': c.mode = v; updateItemText(c); rerenderCard(c); break;
+      case 'fullname': c.name = c.name === c.fullName ? firstName(c.fullName) : c.fullName; rerenderCard(c); break;
       case 'qr': openQr(c, v); break;
       case 'remove':
         cards = cards.filter(x => x !== c);
