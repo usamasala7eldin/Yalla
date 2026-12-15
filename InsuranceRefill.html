@@ -58,15 +58,6 @@
   .row:hover { border-color: #c9d3e3; }
   .row.vc { background: #eef5ff; border-color: #c9dcf8; }
   .row.milk { border-left: 6px solid var(--milk); }
-  .done-btn { border: 1px solid var(--line); background: var(--card); color: var(--text); border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 600; }
-  .done-btn:hover { border-color: var(--green); color: var(--green); }
-  .line.done-line { color: var(--muted); }
-  .done-badge { background: var(--green); color: #fff; border-radius: 8px; padding: 5px 10px; font-size: 12px; font-weight: 700; }
-  .undo-small { border: 1px solid var(--line); background: var(--card); color: var(--muted); border-radius: 8px; padding: 4px 8px; font-size: 11px; }
-  .undo-small:hover { color: var(--accent); border-color: var(--accent); }
-  .row.is-done { opacity: .6; }
-  .row.is-done:hover { opacity: 1; }
-  .fbtn.done b { color: var(--muted); }
   .tag.milk { background: var(--milk-bg); color: var(--milk); font-weight: 600; }
   .seg button.auto { background: var(--milk-bg); color: var(--milk); }
   .period-hint { color: var(--yellow); font-size: 12px; margin: -4px 0 8px; }
@@ -87,16 +78,11 @@
   .day-head { font-weight: 700; font-size: 14px; margin: 12px 0 2px; padding: 6px 10px; background: #1d2330; color: #fff; border-radius: 8px; }
   .co-badge { background: #1d2330; color: #fff; font-weight: 800; letter-spacing: .04em; font-size: 14px; border-radius: 6px; padding: 1px 10px; }
   .big-date { font-size: 15px; font-weight: 700; color: var(--text); }
-  .done-date { color: var(--green); font-weight: 600; }
   .name-link { border: 0; background: none; padding: 0; color: #4a5263; font-size: 12px; text-decoration: underline dotted; cursor: pointer; text-align: left; }
   .name-link:hover { color: var(--accent); }
   dialog.wide { width: min(980px, calc(100vw - 32px)); }
   .hist-sum { color: var(--muted); font-size: 13px; margin-bottom: 8px; }
   .row.readonly { cursor: default; }
-  .rep-nums { display: flex; gap: 8px; flex-wrap: wrap; margin: 10px 0; }
-  .rep-nums div { border: 1px solid var(--line); border-radius: 10px; padding: 8px 12px; min-width: 110px; }
-  .rep-nums b { display: block; font-size: 20px; }
-  .rep-nums span { color: var(--muted); font-size: 12px; }
   .day-badge { background: #1d2330; color: #fff; border-radius: 6px; padding: 0 7px; font-weight: 700; line-height: 18px; }
 
   .dues { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
@@ -148,9 +134,6 @@
   .help { color: var(--muted); font-size: 12px; margin: 6px 0; }
   .msg { font-size: 13px; }
   .msg.ok { color: var(--green); } .msg.err { color: var(--red); }
-  table.mini { width: 100%; border-collapse: collapse; font-size: 12px; }
-  table.mini td, table.mini th { border-bottom: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
-  table.mini th { color: var(--muted); font-weight: 500; }
   .kv { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; align-items: center; font-size: 13px; }
   .kv > span:nth-child(odd) { color: var(--muted); }
   .row-flex { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -186,7 +169,6 @@
     <button class="btn primary" id="btnPaste" data-i18n="pasteData"></button>
     <button class="btn" id="btnExport"><span data-i18n="exportBackup"></span><span class="unsaved" id="unsavedMark" hidden></span></button>
     <button class="btn" id="btnImport" data-i18n="importBackup"></button>
-    <button class="btn" id="btnReport" data-i18n="report"></button>
     <input type="file" id="fileImport" accept=".json,application/json" hidden>
     <button class="icon-btn" id="btnSettings" data-i18n-title="settings">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
@@ -269,15 +251,6 @@
   <div class="dlg-body" id="histBody"></div>
 </dialog>
 
-<!-- Report -->
-<dialog id="dlgReport">
-  <div class="dlg-head"><h2 data-i18n="report"></h2><button class="icon-btn" data-close>✕</button></div>
-  <div class="dlg-body">
-    <div class="row-flex"><select id="reportPeriod"></select><span class="help" data-i18n="reportHelp"></span></div>
-    <div id="reportBody"></div>
-  </div>
-</dialog>
-
 <!-- Settings dialog -->
 <dialog id="dlgSettings">
   <div class="dlg-head"><h2 data-i18n="settings"></h2><button class="icon-btn" data-close>✕</button></div>
@@ -344,7 +317,6 @@ const DEFAULT_ACUTE = ['J00-J06', 'J09-J11', 'J12-J18', 'J20-J22', 'A00-A09', 'B
   'B35-B37', 'B86', 'H60', 'H65', 'H66', 'H61.2', 'K02', 'K04', 'K05', 'K08', 'K12', 'K52.9', 'L01-L03', 'L08',
   'L23-L25', 'L50', 'M62.6', 'N30', 'N34', 'N39.0', 'N76.0', 'R05', 'R10', 'R11', 'R19.7', 'R21', 'R50', 'R51',
   'R52', 'S00-T14', 'T78.4'];
-const REFILL_WINDOW_AFTER_DONE = 14; // Report: a refill counts if it comes within 14 days after Done
 // Contact: the WhatsApp messages should arrive this many days before the refill date
 // (1M → day 26, 2M → day 52, 3M → day 84 - 6 = day 78)
 const SEND_BEFORE = { '1M': 2, '2M': 4, '3M': 6 };
@@ -392,26 +364,19 @@ const I18N = {
     transRefIncomplete: '⚠ Trans. Ref. may be incomplete: only {n} rows were copied (last date {last}). Copy it again with Rows per page → All.',
     openReceipt: 'Open the receipt', receiptViewed: 'Receipt viewed on {d}. Click to open again.', viewedCount: '{a}/{b} viewed', dayHint: 'Days since the invoice date',
     acute: 'Acute', acuteAuto: 'Acute diagnosis: No refill is set automatically. Click another period to change it.',
-    doneDate: 'Done {d}', historyHint: 'Show all invoices of this patient',
+    historyHint: 'Show all invoices of this patient',
     histSummary: '{n} invoices · SAR {sar} · first visit {first} · card {card} · {company}',
     histSamePhone: 'Same phone ({phone}): {name}',
-    report: 'Report', reportHelp: 'Invoices marked Done in this period. Refilled = a possible refill within 14 days after Done.',
-    rep_thisMonth: 'This month', rep_lastMonth: 'Last month', rep_last3: 'Last 3 months',
-    repDone: 'Done', repRefilled: 'Refilled', repNot: 'Not refilled', repWaiting: 'Waiting (under 14 days)',
-    repRate: 'Refill rate ({a} of {b})', repSar: 'Refill amount', repInv: 'Invoice', repDoneOn: 'Done on',
-    repRefillInv: 'Refill invoice', repRefillDate: 'Refill date', repNone: 'No refills yet in this period.',
     acuteSection: 'Acute diagnoses', acuteHelp: 'An invoice whose diagnoses are all in this list gets No refill automatically. Separate codes with commas. A-B means a range, e.g. J00-J06.',
     milk: 'Milk', milkAuto: 'Milk: 1M is set automatically. Click another period to change it.',
     undo: 'Undo', periodSet: '{inv}: {p}', periodCleared: '{inv}: refill cleared',
     welcomeHint: 'Write the pharmacy address after the pharmacy name, then the pharmacy Google Maps link on the next line.',
-    stats: { contact: 'Contact', due: 'Due now', soon: 'Coming soon', recent: 'Recently missed', missed: 'Missed', possible: 'Possible refill', done: 'Done' },
+    stats: { contact: 'Contact', due: 'Due now', soon: 'Coming soon', recent: 'Recently missed', missed: 'Missed', possible: 'Possible refill' },
     sendOn: 'Send on {d}', sendToday: 'Send today', sendLate: 'Send day was {d}',
     scheduleFor: 'In WhatsApp, hold the Send button and schedule it for {d}.', scheduleNow: 'Send it now.',
     contactedBtn: 'Contacted', contactedBadge: 'Contacted', contactedOn: 'Contacted {d}',
     contactedSet: '{inv}: contacted', contactedUndone: '{inv}: back in Contact', contactedUndoHint: 'Click to undo Contacted',
     contactHint: 'Messages arriving in the next 2 weeks. Scan the QR codes, schedule them in WhatsApp for the day shown, then press Contacted.',
-    done: 'Done', undoDone: 'Undo', markDone: 'Mark as done', choosePeriodFirst: 'Choose 1M, 2M or 3M first.',
-    doneLine: 'Done on {d} · hidden until {u}', doneSet: '{inv}: done, hidden until {u}', doneUndone: '{inv}: back in the list',
     after: 'After {n} days', afterOne: 'After 1 day', today: 'Today', ago: '{n} days ago', agoOne: '1 day ago',
     noRefill: 'No refill', visits: '{n} visits', visit: '1 visit',
     copied: 'Copied {v}', copyHint: 'Click to copy',
@@ -684,12 +649,9 @@ function buildRows() {
     row.likely = !row.period && Object.entries(dues).some(([k, d]) => ['soon', 'due'].includes(d.cat));
     row.possible = possibleRefill(row, today);
     row.refill = refilledAt(row, listOf[pkey]);
-    row.candidates = refillCandidates(row, listOf[pkey]);
     row.nextRefill = nextRefillDays(row, today);
     row.active = ACTIVE_STATUSES.includes(row.status) || row.likely; // Possible refill has its own filter, like Missed
-    row.doneUntil = doneUntil(row);
-    row.hidden = !!(row.doneUntil && today <= dayNum(row.doneUntil));
-    // Contact: the day the WhatsApp messages should arrive. Contacted is separate from Done (Done = reviewed).
+    // Contact: the day the WhatsApp messages should arrive.
     row.sendDay = PERIODS[row.period] ? dayNum(i.date) + PERIODS[row.period] - SEND_BEFORE[row.period] : null;
     row.contacted = row.follow.contacted ? row.follow.contacted.at : '';
     row.toContact = row.sendDay !== null && !row.contacted && !row.refill &&
@@ -752,16 +714,6 @@ function nextRefillDays(r, today) {
   if (!PERIODS[p]) return null;
   const days = dayNum(r.date) + PERIODS[p] - today;
   return days >= 0 ? days : null;
-}
-
-// Done keeps only the day it was pressed (raw data). The hiding is worked out here:
-// until 20 days after the refill date that was current on that day.
-function doneUntil(r) {
-  const at = r.follow.done && r.follow.done.at;
-  const step = PERIODS[r.period];
-  if (!at || !step) return null;
-  const k = Math.max(1, Math.round((dayNum(at) - dayNum(r.date)) / step));
-  return dayNumToISO(dayNum(r.date) + k * step + DONE_HIDE_DAYS);
 }
 
 function effectivePeriod(saved, autoDefault) {
@@ -844,7 +796,7 @@ const ui = { filter: 'active', shown: SHOW_STEP }; // always opens on Active inv
 function saveUi() { try { localStorage.setItem(STORAGE_KEY + '.ui', JSON.stringify(ui)); } catch (e) {} }
 
 // Main filters are buttons; the rest are in the "More" menu
-const MAIN_FILTERS = ['active', 'contact', 'due', 'soon', 'recent', 'missed', 'possible', 'done'];
+const MAIN_FILTERS = ['active', 'contact', 'due', 'soon', 'recent', 'missed', 'possible'];
 const MORE_FILTERS = ['review', 'within14', 'within30', 'notset', 'norefill', 'all'];
 function setupFilter() {
   $('filter').innerHTML = `<option value="">${esc(t('more'))}</option>` +
@@ -909,12 +861,8 @@ function renderPeriodHint() {
 }
 
 function matchesFilter(r) {
-  // Contact does not depend on Done: a reviewed invoice still needs its messages
   if (ui.filter === 'contact') return r.toContact;
-  // Invoices marked Done are hidden everywhere until their date passes; they are listed only under Done
-  if (ui.filter === 'done') return r.hidden;
-  if (ui.filter === 'all' || ui.filter === 'review') return true; // these show everything, Done included
-  if (r.hidden) return false;
+  if (ui.filter === 'all' || ui.filter === 'review') return true;
   switch (ui.filter) {
     case 'all': return true;
     case 'active': return r.active;
@@ -926,7 +874,7 @@ function matchesFilter(r) {
 }
 
 function renderStats() {
-  const pick = k => rowsCache.filter(r => k === 'contact' ? r.toContact : k === 'done' ? r.hidden : !r.hidden && (k === 'active' ? r.active : k === 'possible' ? !!r.possible : r.status === k));
+  const pick = k => rowsCache.filter(r => k === 'contact' ? r.toContact : k === 'active' ? r.active : k === 'possible' ? !!r.possible : r.status === k);
   const sar = list => 'SAR ' + Math.round(list.reduce((a, r) => a + r.credit, 0)).toLocaleString('en-US');
   $('stats').innerHTML = MAIN_FILTERS.map(k => { const list = pick(k);
     return `<button class="fbtn ${k} ${ui.filter === k ? 'on' : ''}" data-filter="${k}"><b>${list.length}</b><span>${esc(k === 'active' ? t('active') : t('stats.' + k))}</span><small>${sar(list)}</small></button>`; }).join('');
@@ -948,7 +896,6 @@ function duesHTML(r) {
 
 function extraLinesHTML(r, readonly) {
   let html = '';
-  if (!readonly && r.hidden) html += `<div class="line done-line">✓ ${esc(t('doneLine', { d: fmtDate(r.follow.done.at), u: fmtDate(r.doneUntil) }))}</div>`;
   if (!readonly && r.possible) {
     html += `<div class="line possible">🔁 ${esc(t('possibleLine', { p: r.period, m: r.possible.months, d: daysLabel(r.possible.days) }))}</div>`;
   }
@@ -986,7 +933,7 @@ function rowHTML(r, opts = {}) {
        <button class="qr-btn second" data-act="qr" data-type="refill" data-inv="${inv}">${r.follow.qrR ? '✓ ' : ''}${esc(t('qrRefill'))}</button>`
     : `<button class="add-contact" data-act="details" data-inv="${inv}">${esc(t('addContact'))}</button>`;
   const dx = dxNames(r.dx);
-  return `<div class="row ${r.items.length ? 'vc' : ''} ${r.milk ? 'milk' : ''} ${!readonly && r.hidden ? 'is-done' : ''} ${readonly ? 'readonly' : ''} ${review ? 'review' : ''} ${!readonly && store.lastViewed === r.inv ? 'last-viewed' : ''}" ${readonly ? '' : `data-row="${inv}"`}>
+  return `<div class="row ${r.items.length ? 'vc' : ''} ${r.milk ? 'milk' : ''} ${readonly ? 'readonly' : ''} ${review ? 'review' : ''} ${!readonly && store.lastViewed === r.inv ? 'last-viewed' : ''}" ${readonly ? '' : `data-row="${inv}"`}>
     <div class="who">
       <div class="inv-line">
         ${review ? `<span class="co-badge">${esc(companyLabel(r.ins))}</span>` : ''}
@@ -999,7 +946,7 @@ function rowHTML(r, opts = {}) {
       </div>
       <div class="small name" dir="auto">${readonly ? esc(r.name) : `<button class="name-link" data-act="history" data-inv="${inv}" title="${esc(t('historyHint'))}">${esc(r.name)}</button>`}</div>
       <div class="small dx" title="${esc(dx)}">${esc(dx)}</div>
-      <div class="meta"><span>${esc(fmtDate(r.date))}</span><span class="day-badge" title="${esc(t('dayHint'))}">${esc(t('day', { n: age }))}</span><span>${esc(r.ins)}</span>${r.follow.done ? `<span class="done-date">${esc(t('doneDate', { d: fmtShort(r.follow.done.at) }))}</span>` : ''}${r.contacted ? (readonly ? `<span class="contacted-date">💬 ${esc(t('contactedOn', { d: fmtShort(r.contacted) }))}</span>` : `<button class="contacted-date" data-act="contacted" data-inv="${inv}" title="${esc(t('contactedUndoHint'))}">💬 ${esc(t('contactedOn', { d: fmtShort(r.contacted) }))} ↺</button>`) : ''}</div>
+      <div class="meta"><span>${esc(fmtDate(r.date))}</span><span class="day-badge" title="${esc(t('dayHint'))}">${esc(t('day', { n: age }))}</span><span>${esc(r.ins)}</span>${r.contacted ? (readonly ? `<span class="contacted-date">💬 ${esc(t('contactedOn', { d: fmtShort(r.contacted) }))}</span>` : `<button class="contacted-date" data-act="contacted" data-inv="${inv}" title="${esc(t('contactedUndoHint'))}">💬 ${esc(t('contactedOn', { d: fmtShort(r.contacted) }))} ↺</button>`) : ''}</div>
       ${contactView && !readonly ? `<div class="send-line ${sendCls}">📅 ${esc(sendLabel(r))}</div>` : ''}
       ${extraLinesHTML(r, readonly)}
     </div>
@@ -1008,9 +955,6 @@ function rowHTML(r, opts = {}) {
     ${readonly ? '' : `<div class="actions">
       <div class="row-flex"><div class="seg">${segs}</div><span class="note-preview" dir="auto">${esc(r.follow.note || '')}</span></div>
       <div class="right">
-        ${r.hidden
-          ? `<span class="done-badge">✓ ${esc(t('done'))}</span><button class="undo-small" data-act="done" data-inv="${inv}">${esc(t('undoDone'))}</button>`
-          : `<button class="done-btn" data-act="done" data-inv="${inv}">${esc(t('markDone'))}</button>`}
         ${contactBtns}
         ${!r.contacted && r.contact.phone && (contactView || r.toContact) ? `<button class="contacted-btn" data-act="contacted" data-inv="${inv}">💬 ${esc(t('contactedBtn'))}</button>` : ''}
         <button class="icon-btn" title="${esc(t('details'))}" data-act="details" data-inv="${inv}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg></button>
@@ -1044,43 +988,6 @@ function openHistory(inv) {
   if (!$('dlgHistory').open) $('dlgHistory').showModal();
 }
 
-/* ===================== Report ===================== */
-// Invoices marked Done in the period: refilled if a "possibly refilled" invoice comes within 14 days after Done
-const REPORT_PERIODS = ['thisMonth', 'lastMonth', 'last3'];
-function reportRange(key) {
-  const d = new Date(), y = d.getFullYear(), m = d.getMonth();
-  const iso = (yy, mm, dd) => { const x = new Date(Date.UTC(yy, mm, dd)); return x.toISOString().slice(0, 10); };
-  if (key === 'lastMonth') return [iso(y, m - 1, 1), iso(y, m, 0)];
-  if (key === 'last3') return [iso(y, m - 2, 1), todayISO()];
-  return [iso(y, m, 1), todayISO()];
-}
-function renderReport() {
-  const [from, to] = reportRange($('reportPeriod').value);
-  const today = dayNum(todayISO());
-  const done = rowsCache.filter(r => r.follow.done && r.follow.done.at >= from && r.follow.done.at <= to);
-  const refilled = [], notRefilled = [], waiting = [];
-  for (const r of done) {
-    const d0 = dayNum(r.follow.done.at);
-    const hit = r.candidates.filter(x => dayNum(x.date) >= d0 && dayNum(x.date) <= d0 + REFILL_WINDOW_AFTER_DONE)
-      .sort((a, b) => a.date.localeCompare(b.date))[0];
-    if (hit) refilled.push({ r, hit });
-    else if (today <= d0 + REFILL_WINDOW_AFTER_DONE) waiting.push(r);
-    else notRefilled.push(r);
-  }
-  const closed = refilled.length + notRefilled.length;
-  const rate = closed ? Math.round(refilled.length * 100 / closed) : 0;
-  const sar = refilled.reduce((a, x) => a + x.hit.credit, 0);
-  const box = (n, label) => `<div><b>${n}</b><span>${esc(label)}</span></div>`;
-  $('reportBody').innerHTML = `
-    <div class="rep-nums">
-      ${box(done.length, t('repDone'))}${box(refilled.length, t('repRefilled'))}${box(notRefilled.length, t('repNot'))}${box(waiting.length, t('repWaiting'))}
-      ${box(rate + '%', t('repRate', { a: refilled.length, b: closed }))}${box('SAR ' + money(sar), t('repSar'))}
-    </div>
-    ${refilled.length ? `<table class="mini"><thead><tr><th>${esc(t('repInv'))}</th><th>${esc(t('repDoneOn'))}</th><th>${esc(t('repRefillInv'))}</th><th>${esc(t('repRefillDate'))}</th><th>${esc(t('amount'))}</th></tr></thead><tbody>
-      ${refilled.map(({ r, hit }) => `<tr><td>${esc(shortInv(r.inv))}</td><td>${esc(fmtDate(r.follow.done.at))}</td><td>${esc(shortInv(hit.inv))}</td><td>${esc(fmtDate(hit.date))}</td><td>${money(hit.credit)}</td></tr>`).join('')}
-    </tbody></table>` : `<p class="help">${esc(t('repNone'))}</p>`}`;
-}
-
 /* ===================== Actions ===================== */
 function toast(msg) {
   const el = $('toast'); el.textContent = msg; el.classList.add('show');
@@ -1102,10 +1009,10 @@ function touchFollow(inv) {
   const f = store.follow[inv];
   if (!f) return;
   f.updatedAt = new Date().toISOString();
-  if (!f.period && !f.note && !f.qrW && !f.qrR && !f.done && !f.viewed && !f.contacted) delete store.follow[inv];
+  if (!f.period && !f.note && !f.qrW && !f.qrR && !f.viewed && !f.contacted) delete store.follow[inv];
 }
 
-// Contacted: the WhatsApp messages were sent or scheduled. Separate from Done (Done = the dispensing was reviewed).
+// Contacted: the WhatsApp messages were sent or scheduled. 
 function toggleContacted(inv) {
   const f = follow(inv);
   const before = f.contacted ? Object.assign({}, f.contacted) : null;
@@ -1117,43 +1024,18 @@ function toggleContacted(inv) {
   });
 }
 
-// The removed phone page marked invoices Done when their messages were sent. Done means "reviewed",
-// so that Done is removed and the invoice is marked Contacted instead.
+// The removed phone page saved sent messages as sentW / sentR: the invoice is marked Contacted instead.
 function migratePhoneSent(followMap) {
   let changed = false;
   for (const f of Object.values(followMap || {})) {
     if (!f.sentW && !f.sentR) continue;
     if (f.sentR && !f.contacted) f.contacted = { at: f.sentR };
-    if (f.sentR && f.done && f.done.at === f.sentR) delete f.done;
     delete f.sentW; delete f.sentR;
     changed = true;
   }
   return changed;
 }
 const dayNumToISO = n => { const d = new Date(n * 86400000); return `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`; };
-const DONE_HIDE_DAYS = 20; // Done hides the invoice until 20 days after its current refill date
-
-// Done: hide the invoice for its current refill only. Needs a refill period (1M / 2M / 3M).
-function toggleDone(inv) {
-  const r = rowsCache.find(x => x.inv === inv);
-  if (!r) return;
-  const f = follow(inv);
-  const before = f.done ? Object.assign({}, f.done) : null;
-  if (r.hidden) {
-    delete f.done;
-    touchFollow(inv); saveStore(); render();
-    showUndo(t('doneUndone', { inv: shortInv(inv) }), () => { follow(inv).done = before; touchFollow(inv); saveStore(); render(); });
-    return;
-  }
-  if (!PERIODS[r.period]) { toast(t('choosePeriodFirst')); return; }
-  f.done = { at: todayISO() }; // raw: only the day it was pressed; the hiding is worked out on every load
-  touchFollow(inv); saveStore(); render();
-  const now = rowsCache.find(x => x.inv === inv);
-  showUndo(t('doneSet', { inv: shortInv(inv), u: fmtDate(now && now.doneUntil) }), () => {
-    const ff = follow(inv); if (before) ff.done = before; else delete ff.done;
-    touchFollow(inv); saveStore(); render();
-  });
-}
 
 function setPeriod(inv, val) {
   const row = rowsCache.find(x => x.inv === inv);
@@ -1317,7 +1199,6 @@ function importBackup(file) {
       for (const [k, v] of Object.entries(data.follow || {})) if (newer(v, store.follow[k])) { store.follow[k] = v; fol++; }
       migrateContacts(data.contacts || {}, [data.invoices, store.invoices]); // older backups saved contacts by card only
       for (const [k, v] of Object.entries(data.contacts || {})) if (newer(v, store.contacts[k])) { store.contacts[k] = v; con++; }
-      for (const v of Object.values(data.follow || {})) if (v.done) v.done = { at: v.done.at }; // keep raw data only
       // Messages: keep whichever was edited last
       const fileMsgNewer = (data.messagesAt || '') > (store.messagesAt || '') || (!store.messagesAt && !Object.keys(store.messages).length);
       if (data.messages && Object.keys(data.messages).length && fileMsgNewer) { store.messages = data.messages; store.messagesAt = data.messagesAt || ''; }
@@ -1480,11 +1361,6 @@ function bind() {
     store.acuteAt = new Date().toISOString(); saveStore(); render(); $('acuteMsg').textContent = t('saved');
   };
   $('btnResetAcute').onclick = () => { store.acute = []; store.acuteAt = new Date().toISOString(); saveStore(); renderSettings(); render(); };
-  $('btnReport').onclick = () => {
-    $('reportPeriod').innerHTML = REPORT_PERIODS.map(k => `<option value="${k}">${esc(t('rep_' + k))}</option>`).join('');
-    renderReport(); $('dlgReport').showModal();
-  };
-  $('reportPeriod').onchange = renderReport;
   // Copy / receipt inside the read-only history window
   $('histBody').addEventListener('click', e => {
     const b = e.target.closest('[data-act]');
@@ -1552,7 +1428,6 @@ function bind() {
       case 'details': openDetails(inv); break;
       case 'qr': openQr(inv, b.dataset.type); break;
       case 'more': ui.shown += SHOW_STEP; render(); break;
-      case 'done': toggleDone(inv); break;
       case 'contacted': toggleContacted(inv); break;
       case 'history': openHistory(inv); break;
       case 'import': $('fileImport').click(); break;
@@ -1569,7 +1444,6 @@ applyI18n();
 setupFilter();
 bind();
 migrateContacts(store.contacts, [store.invoices]);
-for (const f of Object.values(store.follow)) if (f.done) f.done = { at: f.done.at }; // older versions stored a computed date
 const phoneFixed = migratePhoneSent(store.follow);
 delete store.batches; delete store.lastListInvs; // left by the removed phone page
 pruneOld();
