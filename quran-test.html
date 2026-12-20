@@ -12,7 +12,7 @@
 --bg:light-dark(#f6f4ee,#0d1512);--card:light-dark(#ffffff,#15211c);--ink:light-dark(#14201b,#e8efe9);
 --mute:light-dark(#5b6b63,#9fb1a7);--line:light-dark(#e2e0d8,#25352d);--main:light-dark(#0e5a43,#3fbf8f);
 --onmain:light-dark(#ffffff,#06130e);--gold:light-dark(#a7781c,#e2b65a);--bad:light-dark(#b3261e,#ff8a80);
---read:light-dark(#0e5a43,#7fdcb4);--soft:light-dark(#eef5f1,#1b2b24)}
+--fix:light-dark(#9a5b00,#ffc46b);--read:light-dark(#0e5a43,#7fdcb4);--soft:light-dark(#eef5f1,#1b2b24)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip}
 main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
@@ -20,13 +20,19 @@ h1{font-size:22px;line-height:1.3;margin:4px 0 2px}
 .sub{color:var(--mute);font-size:14px;margin:0 0 14px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
 .lbl{font-size:13px;color:var(--mute);margin:0 0 8px}
-.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.seg label{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:6px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;font-size:14px;font-weight:600}
+.seg{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px}
+.seg label{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:52px;padding:6px;border:1.5px solid var(--line);border-radius:12px;cursor:pointer;font-size:14px;font-weight:600}
 .seg small{font-weight:400;font-size:12px;color:var(--mute)}
 .seg input{position:absolute;opacity:0;pointer-events:none}
 .seg label:has(input:checked){border-color:var(--main);background:var(--soft)}
 .seg label:focus-within{outline:3px solid var(--gold);outline-offset:2px}
-#tierHint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.hintline{font-size:13px;color:var(--mute);margin:8px 0 0}
+.range{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:8px;margin-top:10px}
+.range label{display:grid;gap:2px;font-size:12px;color:var(--mute)}
+select,input[type=number]{width:100%;min-height:44px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);font:16px "IBM Plex Sans Arabic",sans-serif;padding:6px 8px}
+select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+details.more{margin-top:10px}
+details.more summary{cursor:pointer;font-size:14px;color:var(--gold);min-height:32px}
 #status{font-size:14px;color:var(--mute);margin:8px 0 0}
 .bar{height:8px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:8px}
 .bar i{display:block;height:100%;width:0;background:var(--main);transition:width .2s}
@@ -43,33 +49,31 @@ h1{font-size:22px;line-height:1.3;margin:4px 0 2px}
 .lvl i{display:block;height:100%;width:0;background:var(--main);transition:width .08s}
 #hint{color:var(--mute);font-size:14px;text-align:center;margin:0}
 .btn{min-height:44px;padding:8px 14px;border-radius:12px;border:1.5px solid var(--line);background:transparent;color:var(--ink);font:600 14px "IBM Plex Sans Arabic",sans-serif;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-align:center}
-.btn.primary{border-color:var(--main);color:var(--main)}
-.btn:disabled{opacity:.5;cursor:default}
 .where{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
-.where b{font-size:18px;color:var(--main)}
+.where b{font-size:17px;color:var(--main)}
 .state{font-size:13px;color:var(--mute)}
-.mushaf{font-family:"Amiri Quran","Amiri",serif;font-size:22px;line-height:2.3;margin:8px 0 0;max-height:52vh;overflow-y:auto;word-break:normal}
+#lockLine{font-size:13px;color:var(--gold);margin:4px 0 0}
+.mushaf{font-family:"Amiri Quran","Amiri",serif;font-size:22px;line-height:2.3;margin:8px 0 0;max-height:52vh;overflow-y:auto}
 .mushaf .w{color:var(--mute);border-radius:4px;padding:0 1px}
 .mushaf .w.r{color:var(--read)}
 .mushaf .w.cur{background:var(--soft);color:var(--ink);box-shadow:inset 0 -3px 0 var(--main)}
 .mushaf .w.bad{color:var(--bad);text-decoration:underline wavy;text-underline-offset:6px}
 .mushaf .w.miss{color:var(--bad);text-decoration:line-through}
+.mushaf .w.fix{color:var(--fix);text-decoration:underline dotted;text-underline-offset:6px}
 .mushaf .plus{color:var(--bad);font:700 14px "IBM Plex Sans Arabic",sans-serif;vertical-align:super}
 .mushaf .num{color:var(--gold);font-size:18px}
 .mushaf .sname{display:block;text-align:center;font:600 14px "IBM Plex Sans Arabic",sans-serif;color:var(--gold);margin:4px 0}
 .empty{color:var(--mute);font-size:14px;margin:8px 0 0}
 .errs{list-style:none;padding:0;margin:10px 0 0;font-size:14px;display:grid;gap:4px}
 .errs li{border-inline-start:3px solid var(--bad);padding-inline-start:8px}
+.errs li.fixed{border-color:var(--fix)}
 .errs .ar{font-family:"Amiri Quran","Amiri",serif;font-size:18px}
-.sum{display:grid;gap:6px;font-size:15px}
+.sum{display:grid;gap:8px;font-size:15px}
 .sum .k{color:var(--mute);font-size:13px}
-.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
-.heard{font-size:18px;line-height:1.9;margin:0 0 8px;word-break:break-word}
-.place b{color:var(--main)}
-.stats{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:8px}
+.big{font-size:20px;font-weight:700}
+.stats{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute)}
 .credits{font-size:12px;color:var(--mute);text-align:center;margin:16px 0 0;line-height:1.8}
 .credits a{color:inherit}
-details summary{cursor:pointer;color:var(--gold);font-size:14px;min-height:32px}
 [hidden]{display:none!important}
 </style>
 </head>
@@ -79,9 +83,23 @@ details summary{cursor:pointer;color:var(--gold);font-size:14px;min-height:32px}
   <p class="sub" id="tSub"></p>
 
   <section class="card">
-    <p class="lbl" id="tTier"></p>
-    <div class="seg" id="tiers"></div>
-    <p id="tierHint"></p>
+    <p class="lbl" id="tMode"></p>
+    <div class="seg" id="modes"></div>
+    <p class="hintline" id="modeHint"></p>
+    <div id="rangeBox" hidden>
+      <div class="seg" id="picks" style="margin-top:10px"></div>
+      <div class="range" id="rangeFields" hidden>
+        <label><span id="tSurah"></span><select id="surahSel"></select></label>
+        <label><span id="tFrom"></span><input type="number" id="fromIn" min="1" inputmode="numeric"></label>
+        <label><span id="tTo"></span><input type="number" id="toIn" min="1" inputmode="numeric"></label>
+      </div>
+    </div>
+    <details class="more">
+      <summary id="tMore"></summary>
+      <p class="lbl" id="tTier" style="margin-top:6px"></p>
+      <div class="seg" id="tiers"></div>
+      <p class="hintline" id="tierHint"></p>
+    </details>
     <p id="status" aria-live="polite"></p>
     <div class="bar" id="bar" hidden><i id="barFill"></i></div>
   </section>
@@ -95,13 +113,13 @@ details summary{cursor:pointer;color:var(--gold);font-size:14px;min-height:32px}
 
   <section class="card" id="live" hidden>
     <div class="where"><b id="where"></b><span class="state" id="state"></span></div>
+    <p id="lockLine" hidden></p>
     <div class="mushaf" id="mushaf"></div>
     <p class="empty" id="liveEmpty"></p>
     <ul class="errs" id="errs"></ul>
   </section>
 
   <section class="card" id="summary" hidden></section>
-  <div id="compare"></div>
 
   <p class="credits" id="credits"></p>
 </main>
@@ -4902,7 +4920,16 @@ onnxruntime-web/dist/ort.all.bundle.min.mjs:
 const STR = {
   ar: {
     title: 'تجربة التعرّف على التلاوة',
-    sub: 'اضغط «ابدأ» واقرأ من أي موضع في المصحف، وسيتابعك المحرّك كلمةً كلمة ويحدّد السورة والآية وأخطاء الحفظ.',
+    sub: 'اختر الوضع، ثم اضغط «ابدأ» واقرأ بصوتك المعتاد.',
+    mode: 'الوضع',
+    m_check: 'تسميع', m_check_d: 'يحاسبك على كل كلمة',
+    m_find: 'أين أنا', m_find_d: 'يبحث عن موضعك فقط',
+    h_check: 'يثبت على المقطع ويعدّ كل كلمة ناقصة أو زائدة أو مختلفة، وكل قفزة للأمام أو للخلف، خطأً.',
+    h_find: 'يتابعك في أي موضع من المصحف ولا يحاسبك؛ إن قفزت أو رجعت انتقل معك.',
+    p_auto: 'ابدأ من أي موضع', p_auto_d: 'يثبت على أول موضع يجده',
+    p_pick: 'أحدّد المقطع', p_pick_d: 'سورة ومن آية إلى آية',
+    surahL: 'السورة', fromL: 'من آية', toL: 'إلى آية',
+    more: 'إعدادات المحرّك',
     tier: 'حجم محرّك المتابعة',
     t_auto: 'تلقائي', t_auto_d: 'الأنسب لجهازك',
     t_lite: 'خفيف', t_lite_d: 'نحو ٢٥ ميغابايت',
@@ -4923,73 +4950,89 @@ const STR = {
     preparing: 'جارٍ تجهيز المحرّك…',
     ready: 'المحرّك جاهز',
     loadFail: 'تعذّر تحميل المحرّك: ',
+    badRange: 'تحقق من أرقام الآيات: يجب أن تكون بين ١ و',
     micDenied: 'لم يُسمح باستخدام الميكروفون. اسمح به من إعدادات الموقع في المتصفح ثم أعد المحاولة.',
     micNone: 'تعذّر فتح الميكروفون. افتح الصفحة من رابطها في كروم.',
     runFail: 'تعذّر التحليل: ',
     tooShort: 'التسجيل قصير جدًا.',
     st_acquiring: 'يبحث عن موضعك…', st_locked: 'يتابعك', st_ambiguous: 'أكثر من موضع محتمل', st_lost: 'فقد الموضع، تابع القراءة',
     waiting: 'لم يحدّد الموضع بعد، تابع القراءة.',
-    surah: 'سورة', ayah: 'الآية',
-    e_wrong_word: 'كلمة مختلفة', e_omitted_word: 'كلمة ناقصة', e_added_word: 'كلمة زائدة بعد', e_skipped_passage: 'مقطع متروك يبدأ من',
+    lockedAt: 'ثبت على المقطع: ',
+    surah: 'سورة', ayah: 'الآية', ayahs: 'الآيات',
+    e_wrong_word: 'كلمة مختلفة', e_omitted_word: 'كلمة ناقصة', e_added_word: 'زيادة بعد', e_skipped_passage: 'مقطع متروك يبدأ من',
+    fixed: 'ثم صحّحتها',
     sumTitle: 'النتيجة',
     sumRead: 'ما قرأته',
     sumNone: 'لم يتعرّف المحرّك على موضع في المصحف.',
-    sumErrs: 'أخطاء الحفظ',
+    sumErrs: 'الأخطاء',
     sumNoErrs: 'لا أخطاء',
-    sumEngine: 'المحرّك',
+    sumFixed: 'منها صحّحتها بنفسك: ',
+    sumMode: 'الوضع',
     sumDur: 'مدة القراءة',
+    sumEngine: 'المحرّك',
     sec: 'ث',
-    cmpBtn: 'قارن بنموذج ترتيل (نحو ١٠٠ ميغابايت أول مرة)',
-    cmpTitle: 'نموذج ترتيل للمقارنة',
-    cmpWork: 'جارٍ التحليل بنموذج ترتيل…',
-    cmpLoad: 'جارٍ تحميل نموذج ترتيل',
-    heard: 'ما كتبه النموذج',
-    nothing: '(لم يُتعرّف على كلام)',
-    place: 'أقرب موضع: ',
-    noPlace: 'لم أجد موضعًا مطابقًا بثقة كافية.',
-    match: 'تطابق',
-    tRun: 'المعالجة',
     unit: 'ميغابايت',
-    credits: 'محرّك المتابعة: Tilawa من yazinsai (رخصة MIT) · نموذج المقارنة: tarteel-ai/whisper-base-ar-quran (رخصة Apache-2.0) · يعمل كل شيء على جهازك ولا يُرسل صوتك إلى أي خادم.'
+    credits: 'محرّك المتابعة: Tilawa من yazinsai (رخصة MIT) · يعمل كل شيء على جهازك ولا يُرسل صوتك إلى أي خادم.'
   }
 };
 const L = STR[document.documentElement.lang] || STR.ar;
 const SURAHS = ["الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس","هود","يوسف","الرعد","ابراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه","الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم","لقمان","السجدة","الأحزاب","سبإ","فاطر","يس","الصافات","ص","الزمر","غافر","فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق","الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة","الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج","نوح","الجن","المزمل","المدثر","القيامة","الانسان","المرسلات","النبإ","النازعات","عبس","التكوير","الإنفطار","المطففين","الإنشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد","الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات","القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر","المسد","الإخلاص","الفلق","الناس"];
 const ORT_WASM = 'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.30.0/dist/';
 const REF_URL = 'https://tilawa.dev/v3/reference/ref-v3.json';
+const LOCK_MAX_AYAHS = 60;   // longest passage the auto-lock declares
 const nf = new Intl.NumberFormat('ar-u-nu-arab');
 const nf1 = new Intl.NumberFormat('ar-u-nu-arab', {maximumFractionDigits: 1});
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 const lib = globalThis.TilawaLib;
+const store = {get(k, d) { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }};
 
 /* ---------- static text ---------- */
-$('tTitle').textContent = L.title;
-$('tSub').textContent = L.sub;
-$('tTier').textContent = L.tier;
-$('tFile').textContent = L.file;
+for (const [id, k] of [['tTitle', 'title'], ['tSub', 'sub'], ['tMode', 'mode'], ['tFile', 'file'], ['tMore', 'more'], ['tTier', 'tier'], ['tSurah', 'surahL'], ['tFrom', 'fromL'], ['tTo', 'toL']]) $(id).textContent = L[k];
 $('credits').innerHTML = esc(L.credits) + ' · <a href="https://tilawa.dev" target="_blank" rel="noopener">tilawa.dev</a>';
 const MIC = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 14a3 3 0 0 0 3-3V5a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-3.08A7 7 0 0 0 19 11h-2Z"/></svg>';
 const STOP = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>';
 function setStatus(t, bad) { const s = $('status'); s.textContent = t; s.classList.toggle('err', !!bad); }
+function seg(boxId, name, items, value) {
+  $(boxId).innerHTML = items.map(([id, n, d]) => `<label><input type="radio" name="${name}" value="${id}" ${id === value ? 'checked' : ''}>${n}<small>${d}</small></label>`).join('');
+}
 
-/* ---------- tier choice (remembered) ---------- */
+/* ---------- choices (remembered on this device) ---------- */
+let mode = store.get('qt-mode', 'check'); if (!['check', 'find'].includes(mode)) mode = 'check';
+let pick = store.get('qt-pick', 'auto'); if (!['auto', 'pick'].includes(pick)) pick = 'auto';
+let tier = store.get('qt-tier', 'auto'); if (!['auto', 'lite', 'full'].includes(tier)) tier = 'auto';
 const TIERS = [['auto', L.t_auto, L.t_auto_d, L.h_auto], ['lite', L.t_lite, L.t_lite_d, L.h_lite], ['full', L.t_full, L.t_full_d, L.h_full]];
-let tier = 'auto';
-try { tier = localStorage.getItem('qt-tier') || 'auto'; } catch (e) {}
-if (!TIERS.some(t => t[0] === tier)) tier = 'auto';
-$('tiers').innerHTML = TIERS.map(([id, n, d]) => `<label><input type="radio" name="tier" value="${id}" ${id === tier ? 'checked' : ''}>${n}<small>${d}</small></label>`).join('');
-const tierHint = () => { $('tierHint').textContent = TIERS.find(t => t[0] === tier)[3]; };
-tierHint();
+seg('modes', 'mode', [['check', L.m_check, L.m_check_d], ['find', L.m_find, L.m_find_d]], mode);
+seg('picks', 'pick', [['auto', L.p_auto, L.p_auto_d], ['pick', L.p_pick, L.p_pick_d]], pick);
+seg('tiers', 'tier', TIERS, tier);
+function syncChoices() {
+  $('modeHint').textContent = mode === 'check' ? L.h_check : L.h_find;
+  $('rangeBox').hidden = mode !== 'check';
+  $('rangeFields').hidden = pick !== 'pick';
+  $('tierHint').textContent = TIERS.find(t => t[0] === tier)[3];
+}
+syncChoices();
+$('modes').addEventListener('change', e => { mode = e.target.value; store.set('qt-mode', mode); syncChoices(); });
+$('picks').addEventListener('change', e => { pick = e.target.value; store.set('qt-pick', pick); syncChoices(); });
 $('tiers').addEventListener('change', async e => {
-  tier = e.target.value; tierHint();
-  try { localStorage.setItem('qt-tier', tier); } catch (x) {}
-  if (tilawa && !recording) { const t = tilawa; tilawa = null; tilawaP = null; try { await t.dispose(); } catch (x) {} }
+  tier = e.target.value; store.set('qt-tier', tier); syncChoices();
+  if (tilawa && !recording && !busy) { const t = tilawa; tilawa = null; tilawaP = null; try { await t.dispose(); } catch (x) {} }
 });
+$('surahSel').innerHTML = SURAHS.map((n, i) => `<option value="${i + 1}">${nf.format(i + 1)}. ${esc(n)}</option>`).join('');
+$('surahSel').value = store.get('qt-surah', '1');
+$('fromIn').value = store.get('qt-from', '1');
+$('toIn').value = store.get('qt-to', '7');
+$('surahSel').addEventListener('change', () => {
+  store.set('qt-surah', $('surahSel').value);
+  const n = ayahCount(+$('surahSel').value);
+  $('fromIn').value = 1; $('toIn').value = n ? Math.min(n, 10) : 10;
+  store.set('qt-from', $('fromIn').value); store.set('qt-to', $('toIn').value);
+});
+$('fromIn').addEventListener('change', () => store.set('qt-from', $('fromIn').value));
+$('toIn').addEventListener('change', () => store.set('qt-to', $('toIn').value));
 
-/* ---------- reference text (from the same source the engine uses) ---------- */
-let REF = null; // {ay: [{s,a,w}], key: Map 's:a' -> index, off: Int32Array first global word of each ayah}
-let refP = null;
+/* ---------- Mushaf text (the same reference the engine uses) ---------- */
+let REF = null, refP = null;
 function loadRef() {
   refP ??= (async () => {
     setStatus(L.loadRef);
@@ -5001,14 +5044,15 @@ function loadRef() {
       if (cache) { try { await cache.put(REF_URL, res.clone()); } catch (e) {} }
     }
     const asset = await res.json();
-    const ay = asset.ayahs, key = new Map(), off = new Int32Array(ay.length + 1);
-    ay.forEach((x, i) => { key.set(x.s + ':' + x.a, i); off[i + 1] = off[i] + x.w.length; });
-    REF = {asset, ay, key, off};
+    const ay = asset.ayahs, key = new Map(), off = new Int32Array(ay.length + 1), count = new Map();
+    ay.forEach((x, i) => { key.set(x.s + ':' + x.a, i); off[i + 1] = off[i] + x.w.length; count.set(x.s, Math.max(count.get(x.s) || 0, x.a)); });
+    REF = {asset, ay, key, off, count};
     return REF;
   })();
   refP.catch(() => { refP = null; });
   return refP;
 }
+const ayahCount = s => REF ? REF.count.get(s) || 0 : 0;
 const gw = ref => { const i = REF.key.get(ref.surah + ':' + ref.ayah); return i == null ? -1 : REF.off[i] + ref.word - 1; };
 const ayahOf = g => { let lo = 0, hi = REF.ay.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (REF.off[m] <= g) lo = m; else hi = m - 1; } return lo; };
 const wordText = g => { const i = ayahOf(g); return REF.ay[i].w[g - REF.off[i]]; };
@@ -5038,85 +5082,171 @@ function ensureTilawa() {
   return tilawaP;
 }
 
-/* ---------- live view ---------- */
-let V = null; // view state of the current take
-function newView() {
-  V = {read: new Set(), cur: -1, order: [], seen: new Set(), errs: new Map(), state: 'acquiring', where: '', dirty: true};
-  $('live').hidden = false; $('summary').hidden = true; $('compare').innerHTML = '';
+/* ---------- a take: one or two engine sessions fed from one audio stream ----------
+   «أين أنا»: one free-recitation session.
+   «تسميع» with a chosen passage: one memorization session.
+   «تسميع» from anywhere: a free session finds the place; once three words agree, a memorization session for that
+   passage takes over and first hears all the audio from the start, so every later skip or jump counts as a mistake. */
+let T = null;
+const CHECK_POLICY = {confirm: {after: 'next-word'}, countSelfCorrections: true};
+function newTake(t, how) {
+  T = {t, how, session: null, finder: null, audio: [], rate: 16000, queue: Promise.resolve(), replayUpTo: -1,
+       lockFrom: -1, passage: null, read: new Set(), cur: -1, order: [], seen: new Set(), errs: new Map(), state: 'acquiring', where: ''};
+  if (how.kind === 'find') T.session = attach(t.startFreeRecitation());
+  else if (how.kind === 'passage') startPassage(how.passage, -1);
+  else { T.finder = t.startFreeRecitation(); T.finder.subscribe(onFinderEvent); }
+  $('live').hidden = false; $('summary').hidden = true;
+  $('lockLine').hidden = !T.passage;
   draw();
 }
-function addAyah(i) { if (!V.seen.has(i)) { V.seen.add(i); V.order.push(i); } }
+function attach(s) { s.subscribe(onEvent); return s; }
+function startPassage(passage, lockFrom) {
+  T.passage = passage; T.lockFrom = lockFrom;
+  T.session = attach(T.t.startMemorization(passage, CHECK_POLICY));
+  for (let a = passage.fromAyah; a <= passage.toAyah; a++) addAyah(REF.key.get(passage.surah + ':' + a));
+  $('lockLine').hidden = false;
+  $('lockLine').textContent = L.lockedAt + `${L.surah} ${SURAHS[passage.surah - 1]}، ${L.ayahs} ${nf.format(passage.fromAyah)}–${nf.format(passage.toAyah)}`;
+}
+/* Audio is queued so the engine always hears it in order, also across the hand-over from finder to passage. */
+function push(samples, rate) {
+  const tk = T, idx = tk.audio.length;
+  tk.audio.push(samples); tk.rate = rate;
+  tk.queue = tk.queue.then(async () => {
+    if (tk.finder) { await tk.finder.pushAudio(samples, rate).catch(() => {}); return; }
+    if (!tk.session) return;
+    if (tk.replayUpTo >= 0) {               // first catch the new passage session up on everything said so far
+      const n = tk.replayUpTo; tk.replayUpTo = -1;
+      for (let i = 0; i < n; i++) await tk.session.pushAudio(tk.audio[i], tk.rate).catch(() => {});
+      if (idx < n) return;
+    } else if (tk.replayed != null && idx < tk.replayed) return;
+    await tk.session.pushAudio(samples, rate).catch(() => {});
+  });
+  return tk.queue;
+}
+function onFinderEvent(e) {
+  if (!T || !T.finder || e.type !== 'position' || e.state !== 'locked') return;
+  const c = e.observed && e.observed[0];
+  if (!c || c.confidence < 0.6) return;
+  const end = gw(c.word), start = gw(c.span.start);
+  if (end < 0 || start < 0 || end - start < 2) return;   // wait until at least three words agree
+  const s = c.span.start.surah;
+  const last = Math.min(ayahCount(s), c.span.start.ayah + LOCK_MAX_AYAHS);
+  const finder = T.finder; T.finder = null;
+  try { finder.dispose(); } catch (x) {}
+  startPassage({surah: s, fromAyah: c.span.start.ayah, toAyah: last}, start);
+  T.replayUpTo = T.audio.length; T.replayed = T.audio.length;
+  schedule();
+}
+function addAyah(i) { if (i != null && !T.seen.has(i)) { T.seen.add(i); T.order.push(i); } }
+const beforeLock = e => T.lockFrom >= 0 && (e.errorClass === 'omitted_word' || e.errorClass === 'skipped_passage') && gw(e.location) < T.lockFrom;
 function onEvent(e) {
-  if (!V || !REF) return;
+  if (!T || !REF) return;
   if (e.type === 'position') {
-    V.state = e.state;
+    T.state = e.state;
     const c = e.observed && e.observed[0];
     if (c && (e.state === 'locked' || e.state === 'ambiguous')) {
       const end = gw(c.word);
       let start = gw(c.span.start);
       if (end >= 0) {
         if (start < 0 || start > end) start = end;
+        if (T.lockFrom >= 0) start = Math.max(start, Math.min(T.lockFrom, end));
         start = Math.max(start, end - 400);
-        for (let g = start; g <= end; g++) V.read.add(g);
-        const a1 = ayahOf(start), a2 = ayahOf(end);
-        for (let i = a1; i <= a2; i++) addAyah(i);
-        V.cur = end;
-        V.where = `${L.surah} ${SURAHS[c.word.surah - 1] || c.word.surah}، ${L.ayah} ${nf.format(c.word.ayah)}`;
+        for (let g = start; g <= end; g++) T.read.add(g);
+        for (let i = ayahOf(start); i <= ayahOf(end); i++) addAyah(i);
+        T.cur = end;
+        T.where = `${L.surah} ${SURAHS[c.word.surah - 1] || c.word.surah}، ${L.ayah} ${nf.format(c.word.ayah)}`;
       }
     }
   } else if (e.type === 'checker') {
-    if (e.state === 'confirmed' || (e.state === 'suspected' && e.due)) V.errs.set(e.id, e);
-    else if (e.state === 'resolved' || e.state === 'uncertain') V.errs.delete(e.id);
+    if (beforeLock(e)) return;
+    if (e.state === 'confirmed' || (e.state === 'suspected' && e.due)) T.errs.set(e.id, e);
+    else if (e.state === 'resolved' || e.state === 'uncertain') T.errs.delete(e.id);
   }
-  V.dirty = true; schedule();
+  schedule();
 }
 let raf = 0;
 function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
 function draw() {
-  if (!V) return;
-  $('where').textContent = V.where;
-  $('state').textContent = L['st_' + V.state] || '';
+  if (!T) return;
+  $('where').textContent = T.where;
+  $('state').textContent = T.finder ? L.st_acquiring : (L['st_' + T.state] || '');
   const errAt = new Map();
-  for (const e of V.errs.values()) { const g = gw(e.location); if (g >= 0) errAt.set(g, e.errorClass); }
-  const shown = V.order.slice(-14);
+  for (const e of T.errs.values()) { const g = gw(e.location); if (g >= 0) errAt.set(g, e); }
+  let order = T.order;
+  if (!T.passage) order = order.slice(-14);
+  else if (order.length > 14 && T.cur >= 0) { const k = order.indexOf(ayahOf(T.cur)); if (k > 6) order = order.slice(k - 6, k + 8); else order = order.slice(0, 14); }
+  else order = order.slice(0, 14);
   let html = '', lastS = 0;
-  for (const i of shown) {
+  for (const i of order) {
     const A = REF.ay[i];
     if (A.s !== lastS) { html += `<span class="sname">${L.surah} ${esc(SURAHS[A.s - 1] || A.s)}</span>`; lastS = A.s; }
     A.w.forEach((w, k) => {
-      const g = REF.off[i] + k, cls = errAt.get(g);
+      const g = REF.off[i] + k, e = errAt.get(g);
       let c = 'w';
-      if (V.read.has(g)) c += ' r';
-      if (g === V.cur) c += ' cur';
-      if (cls === 'wrong_word') c += ' bad';
-      if (cls === 'omitted_word' || cls === 'skipped_passage') c += ' miss';
-      html += `<span class="${c}">${esc(w)}</span>${cls === 'added_word' ? '<span class="plus">+</span>' : ''} `;
+      if (T.read.has(g)) c += ' r';
+      if (g === T.cur) c += ' cur';
+      if (e) c += e.state === 'resolved' ? ' fix' : e.errorClass === 'wrong_word' ? ' bad' : e.errorClass === 'added_word' ? '' : ' miss';
+      html += `<span class="${c}">${esc(w)}</span>${e && e.errorClass === 'added_word' && e.state !== 'resolved' ? '<span class="plus">+</span>' : ''} `;
     });
     html += `<span class="num">﴿${nf.format(A.a)}﴾</span> `;
   }
   const box = $('mushaf');
   box.innerHTML = html;
-  $('liveEmpty').textContent = shown.length ? '' : L.waiting;
+  $('liveEmpty').textContent = order.length ? '' : L.waiting;
   box.querySelector('.cur')?.scrollIntoView({block: 'nearest'});
-  $('errs').innerHTML = [...V.errs.values()].map(errLine).join('');
+  $('errs').innerHTML = [...T.errs.values()].sort((a, b) => gw(a.location) - gw(b.location)).map(errLine).join('');
 }
 function errLine(e) {
-  const g = gw(e.location), w = g >= 0 ? wordText(g) : '';
-  return `<li>${L['e_' + e.errorClass] || esc(e.errorClass)}: <span class="ar">${esc(w)}</span> (${esc(SURAHS[e.location.surah - 1] || '')} ${nf.format(e.location.ayah)})</li>`;
+  const g = gw(e.location), w = g >= 0 ? wordText(g) : '', fixed = e.state === 'resolved';
+  return `<li${fixed ? ' class="fixed"' : ''}>${L['e_' + e.errorClass] || esc(e.errorClass)}: <span class="ar">${esc(w)}</span> (${esc(SURAHS[e.location.surah - 1] || '')} ${nf.format(e.location.ayah)})${fixed ? ' — ' + L.fixed : ''}</li>`;
 }
 function readRanges() {
   const parts = [];
   let cur = null;
-  for (const i of [...V.seen].sort((a, b) => a - b)) {
+  for (const i of [...new Set([...T.read].map(ayahOf))].sort((a, b) => a - b)) {
     const A = REF.ay[i];
     if (cur && cur.s === A.s && cur.last + 1 === i) { cur.to = A.a; cur.last = i; }
     else { cur = {s: A.s, from: A.a, to: A.a, last: i}; parts.push(cur); }
   }
   return parts.map(p => `${L.surah} ${SURAHS[p.s - 1]}: ${nf.format(p.from)}${p.to !== p.from ? '–' + nf.format(p.to) : ''}`);
 }
+async function endTake() {
+  await T.queue;
+  if (T.finder) { try { await T.finder.end(); } catch (x) {} }
+  if (T.session && T.session.state === 'active') { try { await T.session.end(); } catch (x) {} }
+  if (T.session && T.how.kind !== 'find') {
+    // The engine's final list; in «تسميع» it also keeps the mistakes you corrected yourself.
+    T.errs = new Map(T.session.mistakes().filter(e => !beforeLock(e)).map(e => [e.id, e]));
+  }
+  draw();
+  showSummary();
+}
+function showSummary() {
+  const ranges = readRanges(), errs = [...T.errs.values()], fixed = errs.filter(e => e.state === 'resolved').length;
+  const info = tilawa && tilawa.model ? `${tilawa.model.tier || ''} · ${tilawa.model.backend || ''}` : '';
+  const el = $('summary');
+  el.hidden = false;
+  el.innerHTML = `<p class="lbl">${L.sumTitle}</p><div class="sum">
+    <div><span class="k">${L.sumRead}</span><br>${ranges.length ? ranges.map(esc).join('<br>') : L.sumNone}</div>
+    <div><span class="k">${L.sumErrs}</span><br><span class="big">${errs.length ? nf.format(errs.length) : L.sumNoErrs}</span>${fixed ? `<br><span class="k">${L.sumFixed}${nf.format(fixed)}</span>` : ''}</div>
+    <div class="stats"><span>${L.sumMode}: ${T.how.kind === 'find' ? L.m_find : L.m_check}</span><span>${L.sumDur}: ${nf1.format(lastDur)} ${L.sec}</span><span>${L.sumEngine}: ${esc(info)}</span></div></div>`;
+}
 
-/* ---------- reading from the microphone ---------- */
-let recording = false, busy = false, mic = null, session = null, parts = [], t0 = 0, tick = null, lastAudio = null, lastDur = 0;
+/* ---------- what to start ---------- */
+class RangeError2 extends Error {}
+function chosenHow() {
+  if (mode === 'find') return {kind: 'find'};
+  if (pick === 'auto') return {kind: 'auto'};
+  if (!REF) return null;   // decided once the Mushaf text has loaded
+  const s = +$('surahSel').value, n = ayahCount(s);
+  const a = parseInt($('fromIn').value, 10), b = parseInt($('toIn').value, 10);
+  if (!n || !(a >= 1) || !(b >= a) || b > n) throw new RangeError2(L.badRange + nf.format(n || 0));
+  return {kind: 'passage', passage: {surah: s, fromAyah: a, toAyah: b}};
+}
+
+/* ---------- microphone ---------- */
+const WORKLET = 'registerProcessor("qt-tap",class extends AudioWorkletProcessor{process(i){const c=i[0]&&i[0][0];if(c)this.port.postMessage(c.slice(0));return true}});';
+let recording = false, busy = false, mic = null, t0 = 0, tick = null, lastDur = 0;
 const btn = $('recBtn');
 function setBtn(on) {
   btn.classList.toggle('on', on);
@@ -5126,30 +5256,57 @@ function setBtn(on) {
 const hint = t => { $('hint').textContent = t; };
 setBtn(false); hint(L.hintIdle);
 const fmt = s => { s = Math.floor(s); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const idle = () => { busy = false; btn.disabled = false; hint(L.hintIdle); };
 
 btn.addEventListener('click', () => {
   if (recording) { stopRec(); return; }
   if (busy) return;
+  let how;
+  try { how = chosenHow(); } catch (e) { setStatus(e.message, true); return; }
   let prepared;
-  try { prepared = lib.prepareMicrophone(); } // must run inside the tap
+  try { prepared = lib.prepareMicrophone(); }      // must run inside the tap
   catch (e) { setStatus(L.micNone, true); return; }
-  startRec(prepared);
+  startRec(prepared, how);
 });
-function micMsg(e) { return e && e.reason === 'denied' ? L.micDenied : L.micNone + (e && e.reason ? ' (' + e.reason + ')' : ''); }
-async function startRec(prepared) {
+async function startRec(prepared, how) {
   busy = true; btn.disabled = true; hint(L.hintLoad);
   let t;
-  try { t = await ensureTilawa(); } catch (e) { prepared.release(); busy = false; btn.disabled = false; hint(L.hintIdle); return; }
-  session = t.startFreeRecitation();
-  parts = [];
-  session.onAudio(pcm => { parts.push(pcm.slice()); });
-  newView();
-  session.subscribe(onEvent);
   try {
-    mic = await t.listen(session, {prepared, onLevel: db => { $('lvl').style.width = Math.max(0, Math.min(100, (db + 60) * 1.7)) + '%'; }});
+    t = await ensureTilawa();
+    how ??= chosenHow();
+  } catch (e) { prepared.release(); if (e instanceof RangeError2) setStatus(e.message, true); idle(); return; }
+  let stream;
+  const ctx = prepared.context;
+  try {
+    stream = await prepared.stream;
+    if (ctx.state === 'suspended') await ctx.resume().catch(() => {});
+    const url = URL.createObjectURL(new Blob([WORKLET], {type: 'application/javascript'}));
+    await ctx.audioWorklet.addModule(url); URL.revokeObjectURL(url);
   } catch (e) {
-    setStatus(micMsg(e), true); session.dispose(); session = null; busy = false; btn.disabled = false; hint(L.hintIdle); return;
+    prepared.release();
+    setStatus(e && (e.name === 'NotAllowedError' || e.name === 'PermissionDeniedError') ? L.micDenied : L.micNone, true);
+    idle(); return;
   }
+  newTake(t, how);
+  const src = ctx.createMediaStreamSource(stream), tap = new AudioWorkletNode(ctx, 'qt-tap'), mute = ctx.createGain();
+  mute.gain.value = 0;
+  let acc = 0, cnt = 0, batch = [], batchN = 0;
+  const flush = () => {
+    if (!batchN) return;
+    const out = new Float32Array(batchN); let o = 0;
+    for (const b of batch) { out.set(b, o); o += b.length; }
+    batch = []; batchN = 0; push(out, ctx.sampleRate);
+  };
+  tap.port.onmessage = ev => {
+    const d = ev.data;
+    for (let i = 0; i < d.length; i++) acc += d[i] * d[i];
+    cnt += d.length;
+    if (cnt >= ctx.sampleRate / 20) { const db = 10 * Math.log10(acc / cnt + 1e-12); $('lvl').style.width = Math.max(0, Math.min(100, (db + 60) * 1.7)) + '%'; acc = cnt = 0; }
+    batch.push(d); batchN += d.length;
+    if (batchN >= ctx.sampleRate / 10) flush();
+  };
+  src.connect(tap); tap.connect(mute).connect(ctx.destination);
+  mic = {stop: async () => { tap.port.onmessage = null; flush(); stream.getTracks().forEach(x => x.stop()); await ctx.close().catch(() => {}); }};
   recording = true; busy = false; btn.disabled = false; setBtn(true); hint(L.hintRec); setStatus(L.ready);
   t0 = performance.now(); $('timer').textContent = '0:00';
   tick = setInterval(() => { $('timer').textContent = fmt((performance.now() - t0) / 1000); }, 250);
@@ -5158,33 +5315,8 @@ async function stopRec() {
   recording = false; busy = true; clearInterval(tick); setBtn(false); btn.disabled = true; hint(L.hintEnd);
   $('lvl').style.width = '0';
   lastDur = (performance.now() - t0) / 1000;
-  try { await mic.stop(); } catch (e) { setStatus(L.runFail + (e && e.message || e), true); }
-  finish();
-}
-function finish() {
-  draw();
-  lastAudio = concat(parts); parts = [];
-  showSummary();
-  busy = false; btn.disabled = false; hint(L.hintIdle);
-}
-function concat(arr) {
-  const n = arr.reduce((a, b) => a + b.length, 0), out = new Float32Array(n);
-  let o = 0; for (const a of arr) { out.set(a, o); o += a.length; }
-  return out;
-}
-function showSummary() {
-  const ranges = readRanges();
-  const errs = [...V.errs.values()];
-  const info = tilawa && tilawa.model ? `${tilawa.model.tier || ''} · ${tilawa.model.backend || ''}` : '';
-  const el = $('summary');
-  el.hidden = false;
-  el.innerHTML = `<p class="lbl">${L.sumTitle}</p><div class="sum">
-    <div><span class="k">${L.sumRead}</span><br>${ranges.length ? ranges.map(esc).join('<br>') : L.sumNone}</div>
-    <div><span class="k">${L.sumErrs}</span><br>${errs.length ? nf.format(errs.length) : L.sumNoErrs}</div>
-    <div class="stats"><span>${L.sumDur}: ${nf1.format(lastDur)} ${L.sec}</span><span>${L.sumEngine}: ${esc(info)}</span></div></div>
-    <div class="row"><button class="btn primary" id="cmpBtn" type="button">${L.cmpBtn}</button></div>`;
-  $('cmpBtn').addEventListener('click', compare);
-  $('cmpBtn').disabled = !lastAudio || lastAudio.length < 16000;
+  try { await mic.stop(); await endTake(); } catch (e) { setStatus(L.runFail + (e && e.message || e), true); }
+  idle();
 }
 
 /* ---------- reading from a file ---------- */
@@ -5194,19 +5326,17 @@ $('fileIn').addEventListener('change', async e => {
   busy = true; btn.disabled = true; hint(L.fileWork);
   try {
     const t = await ensureTilawa();
+    const how = chosenHow();
     const audio = await decode16k(f);
     if (audio.length < 16000) throw new Error(L.tooShort);
-    session = t.startFreeRecitation();
-    newView();
-    session.subscribe(onEvent);
-    for (let i = 0; i < audio.length; i += 8000) await session.pushAudio(audio.subarray(i, i + 8000), 16000);
-    await session.end();
-    parts = [audio]; lastDur = audio.length / 16000;
-    finish();
+    newTake(t, how);
+    for (let i = 0; i < audio.length; i += 8000) await push(audio.slice(i, i + 8000), 16000);
+    lastDur = audio.length / 16000;
+    await endTake();
   } catch (x) {
-    setStatus(L.runFail + (x && x.message || x), true);
-    busy = false; btn.disabled = false; hint(L.hintIdle);
+    setStatus((x instanceof RangeError2 ? '' : L.runFail) + (x && x.message || x), true);
   }
+  idle();
 });
 async function decode16k(blob) {
   const buf = await blob.arrayBuffer();
@@ -5219,133 +5349,7 @@ async function decode16k(blob) {
   } finally { ctx.close(); }
 }
 
-/* ---------- Tarteel comparison (Whisper base fine-tuned on recitation) ---------- */
-const WORKER_SRC = `
-import { pipeline, env } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@4.3.2';
-env.allowLocalModels = false;
-let asr = null;
-self.onmessage = async (e) => {
-  const m = e.data;
-  try {
-    if (!asr) {
-      asr = await pipeline('automatic-speech-recognition', 'iqbalaesthetic/Basira', {
-        dtype: {encoder_model: 'q8', decoder_model_merged: 'q8'}, device: 'wasm',
-        progress_callback: p => self.postMessage({type: 'progress', p: {status: p.status, file: p.file, loaded: p.loaded, total: p.total}})
-      });
-    }
-    const t0 = performance.now();
-    const opts = {chunk_length_s: 30, stride_length_s: 5, max_new_tokens: 400};
-    try {
-      const ids = asr.tokenizer.convert_tokens_to_ids(['<|startoftranscript|>', '<|ar|>', '<|transcribe|>', '<|notimestamps|>']);
-      if (ids.every(i => Number.isInteger(i))) opts.decoder_input_ids = ids;
-    } catch (x) {}
-    const out = await asr(m.audio, opts);
-    const text = Array.isArray(out) ? out.map(o => o.text).join(' ') : out.text;
-    self.postMessage({type: 'result', text: (text || '').trim(), ms: performance.now() - t0});
-  } catch (err) {
-    self.postMessage({type: 'error', msg: String(err && err.message || err)});
-  }
-};`;
-let worker = null;
-function compare() {
-  if (!lastAudio || busy) return;
-  const b = $('cmpBtn'); if (b) b.disabled = true;
-  const box = document.createElement('section');
-  box.className = 'card';
-  box.innerHTML = `<p class="lbl">${L.cmpTitle}</p><p class="state" data-s>${L.cmpWork}</p><div class="bar" hidden><i></i></div>`;
-  $('compare').prepend(box);
-  const st = box.querySelector('[data-s]'), bar = box.querySelector('.bar'), fill = bar.firstElementChild;
-  worker ??= new Worker(URL.createObjectURL(new Blob([WORKER_SRC], {type: 'text/javascript'})), {type: 'module'});
-  const files = {};
-  busy = true; btn.disabled = true;
-  const done = () => { busy = false; btn.disabled = false; if (b) b.disabled = false; };
-  worker.onmessage = e => {
-    const m = e.data;
-    if (m.type === 'progress') {
-      if (m.p.status === 'progress' && m.p.file && m.p.total) {
-        files[m.p.file] = [m.p.loaded, m.p.total];
-        let x = 0, y = 0; for (const k in files) { x += files[k][0]; y += files[k][1]; }
-        bar.hidden = false; fill.style.width = (y ? x / y * 100 : 0) + '%';
-        st.textContent = `${L.cmpLoad}: ${nf1.format(x / 1048576)} / ${nf1.format(y / 1048576)} ${L.unit}`;
-      } else if (m.p.status === 'ready') { bar.hidden = true; st.textContent = L.cmpWork; }
-    } else if (m.type === 'result') {
-      bar.hidden = true;
-      const best = locate(m.text)[0];
-      const place = best && best.sim >= 0.55
-        ? `${L.place}<b>${esc(placeText(best))}</b> <span class="state">${L.match} ${nf.format(Math.round(best.sim * 100))}٪</span>`
-        : L.noPlace;
-      st.outerHTML = `<p class="heard">${esc(m.text) || L.nothing}</p><p class="place">${place}</p><div class="stats"><span>${L.tRun}: ${nf1.format(m.ms / 1000)} ${L.sec}</span></div>`;
-      done();
-    } else if (m.type === 'error') {
-      bar.hidden = true; st.textContent = L.runFail + m.msg; st.classList.add('err'); done();
-    }
-  };
-  worker.postMessage({audio: lastAudio.slice()});
-}
-
-/* Letter-skeleton matching of the Tarteel text against the same Mushaf text. */
-let Q = null;
-function skel(s) {
-  return s.replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/g, '')
-    .replace(/[ٱأإآا]/g, '').replace(/[ءٔ]/g, '')
-    .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/ى/g, 'ي').replace(/ة/g, 'ه')
-    .replace(/[^\u0621-\u064A]/g, '');
-}
-function buildQ() {
-  const parts = [], at = [];
-  REF.ay.forEach((x, i) => { const k = skel(x.w.join(' ')); parts.push(k); for (let j = 0; j < k.length; j++) at.push(i); });
-  const S = parts.join(''), grams = new Map();
-  for (let i = 0; i + 4 <= S.length; i++) { const g = S.substr(i, 4); let a = grams.get(g); if (!a) grams.set(g, a = []); a.push(i); }
-  Q = {S, at: Int32Array.from(at), grams};
-}
-function align(t, from, to) {
-  const S = Q.S, n = to - from, m = t.length;
-  let prev = new Int32Array(n + 1), cur = new Int32Array(n + 1), ps = new Int32Array(n + 1), cs = new Int32Array(n + 1);
-  for (let j = 0; j <= n; j++) ps[j] = j;
-  for (let i = 1; i <= m; i++) {
-    cur[0] = i; cs[0] = 0;
-    const c = t.charCodeAt(i - 1);
-    for (let j = 1; j <= n; j++) {
-      const sub = prev[j - 1] + (S.charCodeAt(from + j - 1) === c ? 0 : 1), del = prev[j] + 1, ins = cur[j - 1] + 1;
-      if (sub <= del && sub <= ins) { cur[j] = sub; cs[j] = ps[j - 1]; }
-      else if (del <= ins) { cur[j] = del; cs[j] = ps[j]; }
-      else { cur[j] = ins; cs[j] = cs[j - 1]; }
-    }
-    [prev, cur] = [cur, prev]; [ps, cs] = [cs, ps];
-  }
-  let best = 0;
-  for (let j = 1; j <= n; j++) if (prev[j] < prev[best]) best = j;
-  return {dist: prev[best], start: from + ps[best], end: from + best};
-}
-function locate(text) {
-  if (!REF) return [];
-  if (!Q) buildQ();
-  const t = skel(text), m = t.length, B = 16, votes = new Map();
-  if (m < 4) return [];
-  for (let i = 0; i + 4 <= m; i++) {
-    const arr = Q.grams.get(t.substr(i, 4));
-    if (!arr || arr.length > 3000) continue;
-    const w = 1 / Math.sqrt(arr.length);
-    for (const p of arr) { const d = Math.floor((p - i) / B); votes.set(d, (votes.get(d) || 0) + w); }
-  }
-  const cand = [];
-  for (const [d] of [...votes].sort((a, b) => b[1] - a[1])) {
-    if (cand.some(c => Math.abs(c - d) < Math.max(4, m / B))) continue;
-    cand.push(d); if (cand.length >= 6) break;
-  }
-  const res = cand.map(d => {
-    const r = align(t, Math.max(0, d * B - 40), Math.min(Q.S.length, d * B + Math.ceil(m * 1.35) + 60));
-    return {sim: 1 - r.dist / m, a1: Q.at[Math.min(r.start, Q.S.length - 1)], a2: Q.at[Math.max(r.start, r.end - 1)]};
-  });
-  return res.sort((a, b) => b.sim - a.sim);
-}
-function placeText(r) {
-  const A = REF.ay[r.a1], B2 = REF.ay[r.a2];
-  if (A.s !== B2.s) return `${L.surah} ${SURAHS[A.s - 1]} ${nf.format(A.a)} ← ${L.surah} ${SURAHS[B2.s - 1]} ${nf.format(B2.a)}`;
-  return `${L.surah} ${SURAHS[A.s - 1]}: ${nf.format(A.a)}${B2.a !== A.a ? '–' + nf.format(B2.a) : ''}`;
-}
-
-/* Warm the Mushaf text early so the first tap is quicker. */
+/* Load the Mushaf text early so the first tap is quicker. */
 loadRef().then(() => setStatus(''), e => setStatus(L.loadFail + (e && e.message || e), true));
 if (!lib) setStatus(L.loadFail + 'library', true);
 }
