@@ -4936,8 +4936,9 @@ onnxruntime-web/dist/ort.all.bundle.min.mjs:
 /* Letter/vowel judging ported from HisnLabs tajweed-v2 imam.py (Apache-2.0, https://huggingface.co/HisnLabs/tajweed-v2) */
 // Port of the clear-mistake part of HisnLabs imam.listen(): align what the model heard (Quran phonetic script) to the
 // expected script of the ayah and name each difference: another letter, another vowel, a dropped or added sound, a
-// word not heard, a shadda not pronounced; plus ikhfa / iqlab heard as a plain nun. Lengths (madd, ghunnah) and
-// qalqalah are not judged here. Differences of the kind a stop (waqf) or a repeated phrase makes are left out,
+// word not heard, a shadda not held long enough; plus ikhfa / iqlab heard as a plain nun. Lengths are a matter of
+// time, not of how many times a symbol is written: both scripts are compared with each run of one symbol counted
+// once, and a shadda is judged by how long its consonant lasts. Madd and ghunnah lengths and qalqalah are not judged. Differences of the kind a stop (waqf) or a repeated phrase makes are left out,
 // because this page cannot rebuild the expected script of a breath the way imam.recited() does.
 const HISN = (() => {
   const LONG = new Set(['ا', 'ۥ', 'ۦ']);
@@ -4999,10 +5000,48 @@ const HISN = (() => {
    * ref: expected script (array of symbols), spans: per word [s, e) in ref, heard: array of symbols, probs: per heard
    * symbol. Returns notes per word index: [{kind, severity, exp, got}].
    */
-  function judge(ref, spans, heard, probs, {minProb = 0.3, minProbJali = 0.7, localRef = false, times = null, pause = 0.35} = {}) {
+  /* each run of one symbol becomes one unit; runs in the expected script stop at word starts */
+  function refUnits(ref, spans) {
+    const starts = new Set(spans.map(x => x[0])), U = [];
+    for (let i = 0; i < ref.length; i++) {
+      const u = U[U.length - 1];
+      if (u && u.c === ref[i] && !starts.has(i)) u.n++; else U.push({c: ref[i], n: 1, s: i});
+    }
+    return U;
+  }
+  function heardUnits(heard, probs, times) {
+    const U = [];
+    for (let i = 0; i < heard.length; i++) {
+      const u = U[U.length - 1], p = probs && probs.length ? probs[i] : 1;
+      if (u && u.c === heard[i]) { u.n++; u.p = Math.min(u.p, p); } else U.push({c: heard[i], n: 1, s: i, p, t: times ? times[i] : 0});
+    }
+    return U;
+  }
+  const SHADDA_MIN = 0.07;   // seconds: a doubled consonant heard once but held at least this long counts as doubled
+
+  function judge(ref0, spans0, heard0, probs0, opts = {}) {
+    const notes0 = spans0.map(() => []);
+    const words0 = spans0.map(([a, z]) => ({exp: ref0.slice(a, z).join(''), got: ''}));
+    if (!ref0.length || !heard0.length) return {notes: notes0, words: words0, judgedFrom: 0};
+    const RU = refUnits(ref0, spans0), HU = heardUnits(heard0, probs0, opts.times);
+    const o2u = new Int32Array(ref0.length + 1); RU.forEach((u, k) => { for (let x = u.s; x < u.s + u.n; x++) o2u[x] = k; }); o2u[ref0.length] = RU.length;
+    const spans = spans0.map(([a, z]) => [o2u[a], o2u[z]]);
+    const end = opts.times ? opts.times[opts.times.length - 1] : 0;
+    const times = opts.times ? HU.map(u => u.t).concat([end]) : null;
+    const res = judgeUnits(RU.map(u => u.c), spans, HU.map(u => u.c), HU.map(u => u.p), {...opts, times, RU, HU});
+    // what was heard for each word, in the model's own script
+    res.words = spans0.map(([a, z], k) => {
+      const hs = res.b[spans[k][0]], he = res.b[spans[k][1]];
+      return {exp: ref0.slice(a, z).join(''), got: HU.slice(hs, he).map(u => u.c.repeat(u.n)).join('')};
+    });
+    res.notes.forEach((ns, k) => ns.forEach(n => { if (n.kind === 'word_missing') n.exp = res.words[k].exp; }));
+    delete res.b;
+    return res;
+  }
+
+  function judgeUnits(ref, spans, heard, probs, {minProb = 0.3, minProbJali = 0.7, localRef = false, times = null, pause = 0.35, RU, HU} = {}) {
     const R = ref.length;
     const notes = spans.map(() => []);
-    if (!R || !heard.length) return {notes, words: spans.map(([a, z]) => ({exp: ref.slice(a, z).join(''), got: ''})), judgedFrom: 0};
     const {codes, hEnd, refStart} = align(ref, heard, localRef);
     const b = boundaries(R, codes, hEnd);
     const wordAt = i => { for (let k = 0; k < spans.length; k++) if (spans[k][0] <= i && i < spans[k][1]) return k; return spans.length - 1; };
@@ -5012,17 +5051,20 @@ const HISN = (() => {
     const covered = new Uint8Array(R);
     const add = (w, kind, sev, exp, got, hs, he, thr) => { if (!judged(w) || unsure(hs, he, thr ?? minProb)) return; notes[w].push({kind, severity: sev, exp, got}); };
 
-    // units read from the script itself: shadda (a doubled letter), ikhfa (ں), iqlab (۾)
-    for (let i = 0; i < R;) {
-      let j = i; while (j < R && ref[j] === ref[i]) j++;
-      const c = ref[i], len = j - i, w = wordAt(i), hs = b[i], he = b[j];
-      if (c === 'ں') { for (let x = i; x < j; x++) covered[x] = 1; if (run(heard, hs, Math.max(he, hs + 1), 'ں') === 0 && heard.slice(hs, he + 1).includes('ن')) add(w, 'ikhfa', 'khafi', c, 'ن', hs, he); }
-      else if (c === '۾') { for (let x = i; x < j; x++) covered[x] = 1; if (!heard.slice(Math.max(0, hs - 1), he + 1).includes('۾')) add(w, 'iqlab', 'khafi', c, '', hs, he); }
-      else if (!LONG.has(c) && !HARAKAT.has(c) && len === 2 && i !== spans[w][0]) {
-        for (let x = i; x < j; x++) covered[x] = 1;
-        if (run(heard, Math.max(0, hs - 1), Math.min(heard.length, he + 1), c) === 1) add(w, 'shadda', 'jali', c + c, c, hs, he, minProb);
+    // units read from the script itself: shadda (a doubled consonant), ikhfa (ں), iqlab (۾)
+    for (let i = 0; i < R; i++) {
+      const c = ref[i], len = RU ? RU[i].n : 1, w = wordAt(i), hs = b[i], he = b[i + 1];
+      const near = heard.slice(Math.max(0, hs - 1), Math.min(heard.length, he + 1));
+      if (c === 'ں') { covered[i] = 1; if (!near.includes('ں') && heard.slice(hs, he + 1).includes('ن')) add(w, 'ikhfa', 'khafi', c, 'ن', hs, he); }
+      else if (c === '۾') { covered[i] = 1; if (!near.includes('۾') && !near.includes('م') && heard.slice(hs, he + 1).includes('ن')) add(w, 'iqlab', 'khafi', c, 'ن', hs, he); }
+      else if (!LONG.has(c) && !HARAKAT.has(c) && len === 2 && i !== spans[w][0] && HU && times) {
+        covered[i] = 1;
+        let k = -1; for (let x = Math.max(0, hs - 1); x < Math.min(heard.length, he + 1); x++) if (heard[x] === c) { k = x; break; }
+        if (k < 0) continue;                                   // not heard at all: the stretch itself is judged below
+        if (HU[k].n >= 2) continue;                            // heard doubled
+        const held = times[k + 1] - times[k];
+        if (held < SHADDA_MIN) add(w, 'shadda', 'jali', c + c, c, k, k + 1, minProb);
       }
-      i = j;
     }
 
     const refStr = ref.join('');
@@ -5031,6 +5073,7 @@ const HISN = (() => {
       const exp = ref.slice(i1, i2).join(''), got = heard.slice(j1, j2).join('');
       let allCov = i2 > i1; for (let x = i1; x < i2; x++) if (!covered[x]) allCov = false;
       if (allCov && (!got || [...got].every(c => exp.includes(c) || LONG.has(c) || 'ڇں۾نم'.includes(c)))) continue;
+      if (tag === 'delete' && [...exp].every(c => '۾ں'.includes(c))) continue;          // a nasal with no sound of its own heard
       let w = wordAt(i1);
       if (i2 > i1) {   // a replaced or dropped stretch belongs to the word that holds most of it
         const cnt = new Map(); for (let x = i1; x < i2; x++) { const k = wordAt(x); cnt.set(k, (cnt.get(k) || 0) + 1); }
@@ -5069,7 +5112,7 @@ const HISN = (() => {
     });
     // what was expected and what was heard, word by word, to show beside a remark
     const words = spans.map(([a, z]) => ({exp: ref.slice(a, z).join(''), got: heard.slice(b[a], b[z]).join('')}));
-    return {notes, words, judgedFrom: firstWord};
+    return {notes, words, judgedFrom: firstWord, b};
   }
   return {judge, align, stripLen};
 })();
@@ -5139,8 +5182,9 @@ const STR = {
     hisnPrec: 'دقة نموذج الحروف',
     hp_int8: 'مضغوط', hp_int8_d: 'نحو ٢٣ ميغابايت',
     hp_fp32: 'كامل', hp_fp32_d: 'نحو ٨٣ ميغابايت',
-    h_int8: 'أخف وأسرع، وهو المعتاد.',
-    h_fp32: 'النسخة غير المضغوطة من النموذج نفسه؛ جرّبها إن كثرت الملاحظات على كلمات قرأتها صحيحة.',
+    h_fp32: 'الأدق في السماع، وهو المعتاد.',
+    h_int8: 'أخف وأسرع، لكنه يخطئ في سماع بعض الحروف أكثر.',
+    liveShown: 'ملاحظات ظهرت أثناء القراءة',
     expL: 'المتوقَّع', gotL: 'المسموع', gotNone: 'لا شيء',
     save: 'حفظ التسجيل للمراجعة', saveHint: 'ملف واحد فيه الصوت ونتائج الفحص. أرسله في المحادثة لنراجعه.', saveNone: 'لا يوجد صوت لحفظه.',
     micProc: 'معالجة الميكروفون', micOff: 'مطفأة', micOn: 'يعمل منها: ', micEcho: 'إلغاء الصدى', micNoise: 'كتم الضوضاء', micGain: 'ضبط الصوت تلقائيًا',
@@ -5194,8 +5238,8 @@ const TIERS = [['auto', L.t_auto, L.t_auto_d, L.h_auto], ['lite', L.t_lite, L.t_
 seg('modes', 'mode', [['check', L.m_check, L.m_check_d], ['find', L.m_find, L.m_find_d]], mode);
 seg('picks', 'pick', [['auto', L.p_auto, L.p_auto_d], ['pick', L.p_pick, L.p_pick_d]], pick);
 seg('tiers', 'tier', TIERS, tier);
-let prec = store.get('qt-hisnp', 'int8'); if (!['int8', 'fp32'].includes(prec)) prec = 'int8';
-const PRECS = [['int8', L.hp_int8, L.hp_int8_d, L.h_int8], ['fp32', L.hp_fp32, L.hp_fp32_d, L.h_fp32]];
+let prec = store.get('qt-hisnp2', 'fp32'); if (!['int8', 'fp32'].includes(prec)) prec = 'fp32';
+const PRECS = [['fp32', L.hp_fp32, L.hp_fp32_d, L.h_fp32], ['int8', L.hp_int8, L.hp_int8_d, L.h_int8]];
 seg('precs', 'prec', PRECS, prec);
 function syncChoices() {
   $('modeHint').textContent = mode === 'check' ? L.h_check : L.h_find;
@@ -5212,7 +5256,7 @@ $('tiers').addEventListener('change', async e => {
   if (tilawa && !recording && !busy) { const t = tilawa; tilawa = null; tilawaP = null; try { await t.dispose(); } catch (x) {} }
 });
 $('precs').addEventListener('change', e => {
-  prec = e.target.value; store.set('qt-hisnp', prec); syncChoices();
+  prec = e.target.value; store.set('qt-hisnp2', prec); syncChoices();
   if (!recording && !busy) { HC.drop(); if (hisnOn) HC.ensure(); }
 });
 $('surahSel').innerHTML = SURAHS.map((n, i) => `<option value="${i + 1}">${nf.format(i + 1)}. ${esc(n)}</option>`).join('');
@@ -5340,7 +5384,7 @@ const HC = {
     this.ensure();
     this.queue.forEach(j => j.res(null)); this.queue = [];
     this.w.postMessage({type: 'reset'});
-    return {samples: 0, cur: -1, word: 0, ayahs: new Map(), notes: new Map(), log: [], timer: setInterval(() => hisnTick(), 1500), runs: 0};
+    return {samples: 0, cur: -1, word: 0, ayahs: new Map(), notes: new Map(), log: [], liveShown: new Set(), timer: setInterval(() => hisnTick(), 1500), runs: 0};
   }
 };
 /* every 16 kHz sample the engine hears is kept, so the take can be saved and checked again */
@@ -5404,6 +5448,7 @@ async function hisnCheck(i, from, to, nWords, final) {
     const was = store[k], sig = JSON.stringify(n.map(x => [x.kind, x.exp, x.got]));
     if (was && was.final && !final) return;
     store[k] = {notes: n, word: res.words[k], final, hits: was && was.sig === sig ? was.hits + 1 : 1, sig};
+    if (!final && shown(store[k])) H.liveShown.add(i + ':' + k);
   });
   H.log = H.log.filter(x => x.final || x.i !== i);
   H.log.push({i, s: REF.ay[i].s, a: REF.ay[i].a, final, from, to, words: nWords, local, heard: r.heard,
@@ -5599,7 +5644,7 @@ function showSummary() {
   el.innerHTML = `<p class="lbl">${L.sumTitle}</p><div class="sum">
     <div><span class="k">${L.sumRead}</span><br>${ranges.length ? ranges.map(esc).join('<br>') : L.sumNone}</div>
     <div><span class="k">${L.sumErrs}</span><br><span class="big">${errs.length ? nf.format(errs.length) : L.sumNoErrs}</span>${fixed ? `<br><span class="k">${L.sumFixed}${nf.format(fixed)}</span>` : ''}</div>
-    ${T.hisn ? `<div><span class="k">${L.hisnSum}</span><br><span class="big">${nf.format(hisnLines().length)}</span></div>` : ''}
+    ${T.hisn ? `<div><span class="k">${L.hisnSum}</span><br><span class="big">${nf.format(hisnLines().length)}</span>${LIVE_FILE ? `<br><span class="k">${L.liveShown}: ${nf.format(T.hisn.liveShown.size)}</span>` : ''}</div>` : ''}
     <div class="stats"><span>${L.sumMode}: ${T.how.kind === 'find' ? L.m_find : L.m_check}</span><span>${L.sumDur}: ${nf1.format(lastDur)} ${L.sec}</span><span>${L.sumEngine}: ${esc(info)}</span>${micLine()}</div>
     <div><button class="btn" id="saveBtn" type="button">${L.save}</button><p class="hintline">${L.saveHint}</p></div></div>`;
   $('saveBtn').addEventListener('click', saveTake);
@@ -5623,11 +5668,12 @@ function saveTake() {
   if (!T || !T.pcmN) { setStatus(L.saveNone, true); return; }
   const H = T.hisn, ay = i => ({s: REF.ay[i].s, a: REF.ay[i].a});
   const data = {
-    app: 'quran-test', v: 5, at: new Date().toISOString(), ua: navigator.userAgent, sec: T.pcmN / SR,
+    app: 'quran-test', v: 6, at: new Date().toISOString(), ua: navigator.userAgent, sec: T.pcmN / SR,
     mode: T.how.kind, passage: T.passage, tier: tilawa && tilawa.model ? tilawa.model.tier : tier, hisnPrecision: H ? HC.prec : null, mic: T.micSet,
     read: readRanges(),
     tilawa: [...T.errs.values()].map(e => ({kind: e.errorClass, state: e.state, at: e.location})),
     hisn: H ? {ayahs: [...H.ayahs].map(([i, a]) => ({...ay(i), start: a.start, end: a.end ?? null, wordAt: a.wordAt})), checks: H.log,
+               liveShown: H ? [...H.liveShown] : [],
                remarks: [...H.notes].flatMap(([i, ws]) => ws.map((e, k) => e && shown(e) ? {...ay(i), word: k + 1, final: e.final, notes: e.notes, exp: e.word.exp, got: e.word.got} : null).filter(Boolean))} : null,
     wav: b64(wavBytes(T.pcm, T.pcmN))
   };
@@ -5741,6 +5787,7 @@ async function stopRec() {
 }
 
 /* ---------- reading from a file ---------- */
+const LIVE_FILE = /(^|[#&])live($|&)/.test(location.hash.slice(1));   // open the page with #live to read a file at reading speed
 $('fileIn').addEventListener('change', async e => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f || busy || recording) return;
@@ -5752,7 +5799,9 @@ $('fileIn').addEventListener('change', async e => {
     if (audio.length < 16000) throw new Error(L.tooShort);
     newTake(t, how);
     T.micSet = null;
-    for (let i = 0; i < audio.length; i += 8000) await push(audio.slice(i, i + 8000), 16000);
+    if (LIVE_FILE) {   // test aid: play the file in at reading speed, so the live checks run as they do on the microphone
+      for (let i = 0; i < audio.length; i += 1600) { await push(audio.slice(i, i + 1600), 16000); await new Promise(r => setTimeout(r, 100)); }
+    } else for (let i = 0; i < audio.length; i += 8000) await push(audio.slice(i, i + 8000), 16000);
     lastDur = audio.length / 16000;
     await endTake();
   } catch (x) {
