@@ -150,9 +150,11 @@ const LS_KEY = 'priceTagTool.v3';
 // ---------- UI text (all visible strings live here, ready for other languages) ----------
 const STR = {
   colId:'Item ID', colBc:'Barcode', colEn:'English description', colOld:'Current price', colNew:'New price', colSf:'Smart Fulfillment',
-  colN:'Column {n}', notFound:'— Not found —',
+  colN:'Column {n}', colSample:'Column {n} — {v}', notFound:'— Not found —',
   errCols:'Could not detect the columns. Copy the table together with its header row.',
   errShift:'The number of values does not match the number of columns ({h}). An empty cell probably shifted the data, so it was not read to keep it correct.',
+  errRowLen:'Item {id} does not have the same number of values as the other items ({n}). An empty cell probably shifted the data, so nothing was read to keep it correct.',
+  errOneItem:'Only one item was found and its columns could not be confirmed. Copy the table only, without the text around it.',
   flagEmpty:'Description is empty', flagLead:'Description starts with a space', flagTrail:'Description ends with a space',
   flagDouble:'Two spaces in a row', flagOdd:'Unusual (invisible) space character', flagOne:'Description is a single word',
   needId:'Select the Item ID column in Settings.', needBc:'Select the Barcode column in Settings.', needEn:'Select the English description column in Settings.',
@@ -247,17 +249,32 @@ function parseHTML(html){
   let tables = [...doc.querySelectorAll('table')];
   if(!tables.length && /<tr/i.test(html)){ doc = p.parseFromString('<table>' + html + '</table>', 'text/html'); tables = [...doc.querySelectorAll('table')]; }
   if(!tables.length) return null;
-  const t = tables.sort((a, b) => b.rows.length - a.rows.length)[0];
+  // The page around the items can also be built from tables: take the one holding the most item numbers, then the longest
+  const ids = new Map(tables.map(t => [t, [...t.rows].filter(r => [...r.cells].some(c => /^\d{6,}$/.test(c.textContent.trim()))).length]));
+  const t = tables.sort((a, b) => ids.get(b) - ids.get(a) || b.rows.length - a.rows.length)[0];
   return [...t.rows].map(r => [...r.cells].map(c => stripLayout(c.textContent)));
 }
 
 function parseText(text){
   const lines = text.split('\n').map(l => l.replace(/\r$/, ''));
-  if(lines.some(l => l.includes('\t'))){
+  const isId = v => /^1\d{6,}$/.test(v.trim());
+  // Tabs may also come from the page text around the items, so they count only when the items themselves are tab-separated
+  const idsAlone = lines.some(isId) && !lines.some(l => l.includes('\t') && l.trim().includes('\t') && l.split('\t').some(isId));
+  if(!idsAlone && lines.some(l => l.includes('\t'))){
     return {rows: lines.filter(l => l.trim() !== '').map(l => l.split('\t'))};
   }
   // one value per line
   const vals = lines.filter(l => l.trim() !== '');
+  const plain = parseByHeaderCount(vals);
+  if(plain.rows){
+    const len = plain.rows[1][0].trim().length;
+    if(plain.rows.slice(1).every(r => /^\d+$/.test(r[0].trim()) && r[0].trim().length === len)) return plain;
+  }
+  return parseByItemNumber(vals) || plain;
+}
+
+// Clean copy: every line before the first number is one header
+function parseByHeaderCount(vals){
   const first = vals.findIndex(v => /^\d{6,}$/.test(v.trim()));
   if(first <= 0) return {error:L('errCols')};
   const h = first;
@@ -267,6 +284,56 @@ function parseText(text){
   const rows = [vals.slice(0, h)];
   for(let i = h; i < vals.length; i += h) rows.push(vals.slice(i, i + h));
   return {rows};
+}
+
+// Any other copy: every item starts with its item number (starts with 1, fixed length), so the distance between
+// two item numbers is the number of columns. Headers and the text around the table are not used at all.
+function parseByItemNumber(vals){
+  const v = vals.map(x => x.trim());
+  const start = v.findIndex(x => /^1\d{6,}$/.test(x));
+  if(start < 0) return null;
+  const idRe = new RegExp('^1\\d{' + (v[start].length - 1) + '}$');
+  const isGlobal = x => /^(non[- ]?)?global$/i.test(x);
+  const isNum = x => /^\d+(\.\d+)?$/.test(x);
+  const pos = []; v.forEach((x, i) => { if(idRe.test(x)) pos.push(i); });
+
+  let n;
+  if(pos.length === 1){
+    const g = v.findIndex((x, i) => i > start && isGlobal(x));
+    n = g > 0 ? g - start + 1 : v.slice(0, start).filter(x => !x.startsWith('(')).length;
+    if(n < 3 || (g < 0 && v.length - start !== n)) return {error:L('errOneItem')};
+  } else {
+    // the usual distance is the number of columns; any item with another distance is reported
+    const count = {};
+    for(let k = 1; k < pos.length; k++){ const d = pos[k] - pos[k - 1]; count[d] = (count[d] || 0) + 1; }
+    n = +Object.keys(count).sort((a, b) => count[b] - count[a] || b - a)[0];
+    for(let k = 1; k < pos.length; k++) if(pos[k] - pos[k - 1] !== n) return {error:L('errRowLen', {id: v[pos[k - 1]], n})};
+  }
+  const last = pos[pos.length - 1];
+  if(n < 3 || last + n > v.length) return {error:L('errRowLen', {id: v[last], n})};
+
+  const rows = pos.map(i => vals.slice(i, i + n));
+  const cols = Array.from({length: n}, (_, c) => rows.map(r => r[c].trim()));
+  // Nothing marks the end of the last item, so its values must look like the values of the other items
+  if(rows.length > 1){
+    for(const col of cols){
+      const others = col.slice(0, -1), lastV = col[col.length - 1];
+      if((others.every(isNum) && !isNum(lastV)) || (others.every(isGlobal) && !isGlobal(lastV))) return {error:L('errRowLen', {id: v[last], n})};
+    }
+  }
+
+  // Columns are recognized by their values
+  const avg = (c, f) => cols[c].reduce((a, x) => a + f(x), 0) / rows.length;
+  const pick = (ok, score) => cols.map((_, c) => c).filter(c => c && ok(c)).sort((a, b) => score(b) - score(a))[0] ?? -1;
+  const digits = c => cols[c].filter(x => /^\d+$/.test(x)).length / rows.length >= 0.9;
+  const bc = pick(c => digits(c) && avg(c, x => x.length) >= 8, c => avg(c, x => x.length));
+  const sf = cols.findIndex(col => col.every(isGlobal));
+  const letters = c => avg(c, x => (x.match(/[A-Za-z]/g) || []).length);
+  const en = pick(c => c !== sf && letters(c) > 0, letters);
+  const prices = cols.map((_, c) => c).filter(c => c && c !== bc && cols[c].every(isNum));
+  const two = prices.length === 2;
+  const headers = cols.map((col, c) => L('colSample', {n: c + 1, v: col[0]}));
+  return {rows: [headers, ...rows], map: {id: 0, bc, en, oldP: two ? prices[0] : -1, newP: two ? prices[1] : -1, sf}};
 }
 
 function shapeRows(raw){
@@ -390,10 +457,10 @@ function checkIntegrity(){
   }
 }
 
-function applyData(raw, fromText){
+function applyData(raw, fromText, map){
   const shaped = shapeRows(raw);
   if(!shaped){ setMsg('err', L('noData')); return; }
-  state = Object.assign(emptyState(), {headers: shaped.headers, rows: shaped.rows, map: autoMap(shaped.headers, shaped.rows), fromText: !!fromText});
+  state = Object.assign(emptyState(), {headers: shaped.headers, rows: shaped.rows, map: map || autoMap(shaped.headers, shaped.rows), fromText: !!fromText});
   selBrand = null; selTwo = null; filter = 'all'; typeF = 'nonglobal'; lastCopiedKey = null; lastBulk = null;
   save();
   refresh(true);
@@ -660,7 +727,7 @@ function readText(ask){
   if(!t.trim()){ setMsg('err', L('noText')); return; }
   const r = parseText(t);
   if(r.error){ setMsg('err', r.error); return; }
-  applyData(r.rows, true);
+  applyData(r.rows, true, r.map);
 }
 
 $('#btnSettings').addEventListener('click', e => { e.stopPropagation(); $('#settings').classList.toggle('hidden'); });
