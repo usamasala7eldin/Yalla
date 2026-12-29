@@ -83,6 +83,17 @@
   .msg-err { color: var(--err); font-weight: 600; margin-bottom: 6px; }
   .msg-warn { color: var(--warn); background: var(--warn-soft); border-radius: 6px; padding: 4px 8px; margin-top: 6px; font-size: .85rem; }
   .missing { margin: 0 0 12px; }
+  /* Bank and terminal totals differ: declined or approved? */
+  .gap { border-radius: 10px; padding: 10px 12px 12px; margin: 8px 0; font-size: .95rem; font-weight: 600; line-height: 1.4;
+    background: var(--warn-soft); color: var(--warn); }
+  .gap.done { background: var(--accent-soft); color: var(--pos); }
+  .gap-opts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .gap-opts button { display: flex; flex-direction: column; align-items: center; padding: 8px 6px; line-height: 1.35; }
+  .gap-opts button:hover { border-color: var(--accent); }
+  .gap-opts button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+  .gap-opts small { color: var(--muted); font-size: .82rem; }
+  .gap-opts b { font-size: 1.2rem; }
+  .gap-opts button[aria-pressed="true"] small:first-child { color: var(--accent); font-weight: 600; }
   .empty { color: var(--muted); padding: 20px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
 
   /* Collection days + table */
@@ -355,6 +366,7 @@ function parseTender(text) {
 
 function geideaTotals(str) {
   const t = (str || "").split(","), brands = emptyBrands(), warns = [];
+  let sales = 0, refunds = 0, read = 0;
   for (let i = 1; i + 10 < t.length; i++) {
     const code = t[i];
     if (!/^[A-Z0-9]{2}$/.test(code) || !isNaN(code) || !isNaN(t[i + 1])) continue;
@@ -363,9 +375,21 @@ function geideaTotals(str) {
     if (buy != null && ref != null && Math.abs(buy - ref - net) > 1)
       warns.push(`${code} net amount does not equal sales minus refunds; check the link.`);
     brands[GEIDEA_MAP[code] || "others"] += net;
+    sales += buy || 0; refunds += ref || 0; read++;
     i += 10;
   }
-  return { brands, warns };
+  return { brands, warns, sales, refunds, read };
+}
+
+// Bank and terminal totals differ when one side has a transaction the other does not.
+// Approved = the total that includes it, declined = the total that does not.
+function totalsGap(bank, term) {
+  const diff = sumBrands(bank.brands) - sumBrands(term.brands);
+  if (!diff) return null;
+  const refund = bank.sales === term.sales && bank.refunds !== term.refunds;
+  const bankHasIt = refund ? bank.refunds > term.refunds : diff > 0;
+  return { amount: Math.abs(diff), refund, bank: bank.brands, term: term.brands,
+    approved: bankHasIt ? "bank" : "term", declined: bankHasIt ? "term" : "bank" };
 }
 
 async function parseGeidea(url) {
@@ -378,15 +402,17 @@ async function parseGeidea(url) {
   const json = JSON.parse(await new Response(stream).text());
   if (!json.ht_ttl || !json.trx_dt) throw new Error("This link has no reconciliation data.");
   const host = geideaTotals(json.ht_ttl), warns = [...host.warns];
-  if (json.tr_ttl) {
-    const term = geideaTotals(json.tr_ttl);
-    if (BRANDS.some(([k]) => term.brands[k] !== host.brands[k]))
+  const term = geideaTotals(json.tr_ttl);
+  let gap = null;
+  if (term.read) {
+    gap = totalsGap(host, term);
+    if (!gap && BRANDS.some(([k]) => term.brands[k] !== host.brands[k]))
       warns.push("Terminal totals do not match bank totals; bank totals were used.");
   }
   const ph = String(json.mr_en || "").trim().match(/(\d{4})$/);
   if (!ph) warns.push("Pharmacy number not found.");
   return { kind: "Geidea", pharmacy: ph ? ph[1] : "", terminal: String(json.tr_id || "").slice(0, 8), date: json.trx_dt,
-    time: json.trx_tm, brands: host.brands, warns, link: url.trim() };
+    time: json.trx_tm, brands: host.brands, gap, warns, link: url.trim() };
 }
 
 function parseNearpay(raw) {
@@ -398,26 +424,30 @@ function parseNearpay(raw) {
   if (!found.length) throw new Error("No card networks found. Copy the whole page.");
   const last = found[found.length - 1].idx;
   const endIdx = text.indexOf("شكراً", last) >= 0 ? text.indexOf("شكراً", last) : text.length;
-  const brands = emptyBrands(), warns = [];
+  const bank = { brands: emptyBrands(), sales: 0, refunds: 0 }, term = { brands: emptyBrands(), sales: 0, refunds: 0 };
+  const warns = [], differs = [];
+  const add = (side, brand, sales, refunds) => { side.brands[brand] += sales - refunds; side.sales += sales; side.refunds += refunds; };
   found.forEach((s, k) => {
     const seg = text.slice(s.idx, k + 1 < found.length ? found[k + 1].idx : endIdx);
     if (/No Transactions/i.test(seg)) return;
     const deb = [...seg.matchAll(/Debit\s+\d+\s+([\d,]*\.?\d+)/g)];
     const cre = [...seg.matchAll(/Credit\s+\d+\s+([\d,]*\.?\d+)/g)];
     if (!deb.length) { warns.push(`Could not read the ${s.label} amount.`); return; }
-    const host = toCents(deb[0][1]) - (cre[0] ? toCents(cre[0][1]) : 0);
-    if (deb[1]) {
-      const pos = toCents(deb[1][1]) - (cre[1] ? toCents(cre[1][1]) : 0);
-      if (pos !== host) warns.push(`${s.label}: terminal amount differs from host; host amount was used.`);
-    }
-    brands[s.brand] += host;
+    const amounts = (i) => [toCents(deb[i][1]), cre[i] ? toCents(cre[i][1]) : 0];
+    const host = amounts(0), pos = deb[1] ? amounts(1) : host;
+    if (pos[0] - pos[1] !== host[0] - host[1]) differs.push(`${s.label}: terminal amount differs from host; host amount was used.`);
+    add(bank, s.brand, ...host); add(term, s.brand, ...pos);
   });
-  if (/Not Matched|غير متوافقة/i.test(text)) warns.push("The receipt says totals are not matched.");
+  const gap = totalsGap(bank, term);
+  if (!gap) {
+    warns.push(...differs);
+    if (/Not Matched|غير متوافقة/i.test(text)) warns.push("The receipt says totals are not matched.");
+  }
   const tm = text.match(/\b(\d{16})\b/);
   const ph = text.match(/\b(\d{4})\s*حي/);
   if (!ph) warns.push("Pharmacy number not found.");
   return { kind: "NearPay", pharmacy: ph ? ph[1] : "", terminal: tm ? tm[1].slice(0, 8) : "", date: dt[1], time: dt[2],
-    brands, warns, link: null };
+    brands: bank.brands, gap, warns, link: null };
 }
 
 async function parseNetwork(input) {
@@ -445,7 +475,7 @@ const STORE = "cashcalc:v1";
 
 let tender = { days: {}, bad: 0 };
 let rows = [], nextId = 1;
-let state = { collected: {}, colDays: [], closed: [] };
+let state = { collected: {}, colDays: [], closed: [], choices: {} };   // choices: { "terminal|date|time": "bank" | "term" }
 let cc = { rows: [], dayMap: {} };
 
 function toast(msg) {
@@ -547,7 +577,7 @@ function refresh() {
   rows.forEach((r) => {
     r.dup = false;
     if (r.result) {
-      const key = `${r.result.terminal}|${r.result.date}|${r.result.time}`;
+      const key = recKey(r.result);
       if (seen.has(key)) r.dup = true; else seen.add(key);
       if (!(r.result.terminal in termNo)) termNo[r.result.terminal] = ++n;
     }
@@ -564,6 +594,27 @@ function refresh() {
 }
 
 // ----- Calculations -----
+const recKey = (x) => `${x.terminal}|${x.date}|${x.time}`;
+
+// Decides which total counts for each terminal whose bank and terminal totals differ:
+// the user's choice first, then the only combination that equals the day's card sales in Tender.
+// Undecided terminals get side = null.
+function settleGaps(devices, t) {
+  const gaps = devices.filter((d) => d.gap);
+  gaps.forEach((d) => { d.side = state.choices[recKey(d)] || null; });
+  const total = () => devices.reduce((a, d) => a + sumBrands(d.gap ? d.gap[d.side] : d.brands), 0);
+  const free = gaps.filter((d) => !d.side);
+  if (t && free.length && free.length <= 10) {
+    const setMask = (mask) => free.forEach((d, i) => { d.side = mask >> i & 1 ? "bank" : "term"; });
+    const hits = [];
+    for (let mask = 0; mask < 1 << free.length; mask++) { setMask(mask); if (total() === t.cards) hits.push(mask); }
+    if (hits.length === 1) setMask(hits[0]); else free.forEach((d) => { d.side = null; });
+  }
+  const settled = gaps.every((d) => d.side);
+  gaps.forEach((d) => { if (d.side) d.brands = d.gap[d.side]; });
+  return { settled, matches: !!t && settled && total() === t.cards };
+}
+
 function computeDays() {
   const valid = rows.filter((r) => r.result && !r.dup).map((r) => ({ ...r.result, bd: businessDate(r.result.date, r.result.time) }));
   const counts = {};
@@ -573,17 +624,20 @@ function computeDays() {
   const dates = [...new Set([...Object.keys(tender.days), ...valid.map((v) => v.bd)])].sort();
   const days = dates.map((date) => {
     const devices = valid.filter((v) => v.bd === date).sort((a, b) => a.terminal.localeCompare(b.terminal));
-    const brands = emptyBrands();
-    devices.forEach((d) => BRANDS.forEach(([k]) => brands[k] += d.brands[k]));
-    const plastic = sumBrands(brands), t = tender.days[date];
+    const brands = emptyBrands(), t = tender.days[date];
+    const { settled, matches } = settleGaps(devices, t);
+    // a card network that depends on an open question has no amount yet (null)
+    BRANDS.forEach(([k]) => { brands[k] = devices.some((d) => d.gap && !d.side && d.gap.bank[k] !== d.gap.term[k]) ? null
+      : devices.reduce((a, d) => a + d.brands[k], 0); });
+    const plastic = settled ? sumBrands(brands) : null;
     const warns = devices.flatMap((d) => d.warns.map((w) => `Terminal ${d.terminal || "?"}: ${w}`));
     let expected = null;
-    if (t && !blocked && (devices.length || t.cards === 0)) {
+    if (t && settled && !blocked && (devices.length || t.cards === 0)) {
       expected = t.total - plastic - t.other;
       if (expected < 0) warns.push("Negative expected cash; check the terminals or Tender data.");
     }
     const dayPh = [...new Set(devices.map((d) => d.pharmacy).filter(Boolean))];
-    return { date, devices, brands, plastic, other: t ? t.other : null, expected, warns, noTender: !t, pharmacies: dayPh };
+    return { date, devices, brands, plastic, matches, other: t ? t.other : null, expected, warns, noTender: !t, pharmacies: dayPh };
   });
   return { days, blocked, pharmacies, main };
 }
@@ -600,6 +654,34 @@ function kv(k, v, cls) {
 }
 
 // ----- Section 4: day cards -----
+function gapBox(day, v) {
+  const g = v.gap, what = g.refund ? "refund" : "payment", key = recKey(v);
+  const box = el("div", "gap" + (v.side ? " done" : ""));
+  const who = `Terminal ${v.terminal || "?"}: `;
+  if (!v.side) box.append(el("div", "num", `${who}${money(g.amount)} difference.`), el("div", null, `Was this ${what} declined or approved?`));
+  else {
+    box.append(el("div", "num", (day.devices.length > 1 ? who : "") + money(g.amount)
+      + (v.side === g.declined ? ` declined ${what} not counted.` : ` approved ${what} counted.`)));
+    if (day.matches) box.append(el("div", null, "Matches system card sales."));
+  }
+  const opts = el("div", "gap-opts");
+  [["Declined", g.declined], ["Approved", g.approved]].forEach(([label, side]) => {
+    const on = v.side === side, b = el("button");
+    b.setAttribute("aria-pressed", String(on));
+    b.dataset.gap = `${key}|${side}`;
+    b.append(el("small", null, label + (on ? " (selected)" : "")), el("b", "num", money(sumBrands(g[side]))),
+      el("small", null, side === "bank" ? "Bank total" : "Terminal total"));
+    b.onclick = () => {
+      state.choices[key] = side; save(); renderResults();
+      const again = [...document.querySelectorAll("[data-gap]")].find((x) => x.dataset.gap === `${key}|${side}`);
+      if (again) again.focus({ preventScroll: true });
+    };
+    opts.append(b);
+  });
+  box.append(opts);
+  return box;
+}
+
 function renderResults() {
   const out = $("results"); out.innerHTML = "";
   const calc = computeDays();
@@ -626,15 +708,16 @@ function renderResults() {
     const ex = kv("Expected Cash", d.expected == null ? "—" : money(d.expected), "hero");
     if (d.expected != null && d.expected < 0) ex.querySelector(".v").classList.add("neg");
     b.append(ex,
-      kv("Total Plastic", money(d.plastic), "main"),
+      kv("Total Plastic", d.plastic == null ? "—" : money(d.plastic), "main"),
       kv("Other Sales", d.other == null ? "—" : money(d.other), "main"));
+    d.devices.filter((v) => v.gap).forEach((v) => b.append(gapBox(d, v)));
     d.warns.forEach((w) => b.append(el("div", "msg-warn", w)));
 
     const nz = BRANDS.filter(([k]) => d.brands[k] !== 0);
     if (nz.length) {
       b.append(el("hr", "sep"));
       const br = el("div", "brands");
-      nz.forEach(([k, label]) => br.append(kv(label, money(d.brands[k]))));
+      nz.forEach(([k, label]) => br.append(kv(label, d.brands[k] == null ? "—" : money(d.brands[k]))));
       b.append(br);
     }
     b.append(el("hr", "sep"));
@@ -647,7 +730,7 @@ function renderResults() {
       if (v.link) { const a = el("a", null, "Geidea"); a.href = v.link; a.target = "_blank"; a.rel = "noopener"; link.append(a); }
       else link.textContent = "NearPay";
       tr.append(el("td", "num", v.terminal || "?"), el("td", "num", v.pharmacy || "?"),
-        el("td", "num", money(sumBrands(v.brands))), link);
+        el("td", "num", v.gap && !v.side ? "—" : money(sumBrands(v.brands))), link);
       tb.append(tr);
     });
     b.append(tb);
@@ -790,7 +873,7 @@ $("addBtn").onclick = () => addRow("", true);
 $("npToggle").onclick = () => { $("npHelp").hidden = !$("npHelp").hidden; };
 $("clearBtn").onclick = () => {
   if (!confirm("Clear all data, links and collected amounts?")) return;
-  $("tender").value = ""; rows.forEach((r) => r.box.remove()); rows = []; state.collected = {};
+  $("tender").value = ""; rows.forEach((r) => r.box.remove()); rows = []; state.collected = {}; state.choices = {};
   addRow(); onTender();
 };
 
@@ -802,6 +885,7 @@ $("clearBtn").onclick = () => {
     state.collected = saved.collected || {};
     state.colDays = saved.colDays || [];
     state.closed = saved.closed || [];
+    state.choices = saved.choices || {};
     $("tender").value = saved.tender || "";
   }
   applyClosed(); buildWeekdays();
