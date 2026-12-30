@@ -322,7 +322,9 @@ const typeById = id => settings && settings.types.find(x => x.id === id);
 // One paste box for both kinds of data: a WebOTS order or an Adherence (ESAB) guest page
 const lineList = text => text.split(/\r?\n/).map(s => s.trim());
 function valueAfter(lines, label) {
-  const i = lines.findIndex(l => l === label);
+  let i = lines.findIndex(l => l === label);
+  // Some ERX orders put another cell before the label on the same line ("Request: …<tab>Guest Mobile")
+  if (i < 0) i = lines.findIndex(l => l.endsWith('\t' + label));
   if (i < 0) return '';
   for (let j = i + 1; j < lines.length; j++) if (lines[j]) return lines[j];
   return '';
